@@ -1823,8 +1823,10 @@ extension RealmCollection {
  collection directly.
  */
 @frozen public struct AnyRealmCollection<Element: RealmCollectionValue>: RealmCollectionImpl {
+    @usableFromInline
     internal let collection: RLMCollection
     internal var lastAccessedNames: NSMutableArray?
+    @usableFromInline
     internal init(collection: RLMCollection) {
         self.collection = collection
     }

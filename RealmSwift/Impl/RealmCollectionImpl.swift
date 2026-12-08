@@ -27,6 +27,13 @@ import Realm
 // The functions don't need to be documented here because Xcode/DocC inherit
 // the documentation from the RealmCollection protocol definition, and jazzy
 // excludes this file entirely.
+//
+// The protocol is @usableFromInline so that the module interface produced with
+// library evolution contains it, together with the public members of its extensions
+// that witness the RealmCollection requirements. Otherwise these members are
+// missing from the .swiftinterface, and a client that builds the module from the
+// interface (e.g. with a different compiler version) does not see them.
+@usableFromInline
 internal protocol RealmCollectionImpl: RealmCollection where Index == Int, SubSequence == Slice<Self>, Iterator == RLMIterator<Element> {
     var collection: RLMCollection { get }
     init(collection: RLMCollection)

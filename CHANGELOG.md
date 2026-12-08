@@ -1,3 +1,25 @@
+x.y.z Release notes (yyyy-MM-dd)
+=============================================================
+
+### Fixed
+
+* An xcframework built in library evolution mode
+  (`REALM_BUILD_LIBRARY_FOR_DISTRIBUTION=YES`) could not be used with a
+  different Swift compiler version than the one it was built with: the module
+  interface was missing the collection members implemented in extensions of
+  `RealmCollectionImpl` and `SectionedResultImpl`, so e.g.
+  `Results.filter(_: NSPredicate)`, `sorted(by:)` and `index(matching:)` were
+  not found when importing the framework.
+* Building an xcframework in library evolution mode with Xcode 27 produced an
+  invalid module interface for RealmSwift, as the interface post-processing in
+  `build.sh` broke the module selectors emitted by Swift 6.4.
+
+### Compatibility
+
+* Carthage release for Swift is built with Xcode 27.
+* CocoaPods: 1.10 or later.
+* Xcode: 26.1-27.0
+
 20.0.6 Release notes (2026-09-26)
 =============================================================
 
