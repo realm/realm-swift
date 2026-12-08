@@ -38,6 +38,7 @@ public final class List<Element: RealmCollectionValue>: RLMSwiftCollectionBase, 
     internal var rlmArray: RLMArray<AnyObject> {
         unsafeDowncast(collection, to: RLMArray<AnyObject>.self)
     }
+    @usableFromInline
     internal var collection: RLMCollection {
         _rlmCollection
     }

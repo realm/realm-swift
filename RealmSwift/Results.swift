@@ -110,6 +110,7 @@ extension Projection: KeypathSortable {}
  Results instances cannot be directly instantiated.
  */
 @frozen public struct Results<Element: RealmCollectionValue>: Equatable, RealmCollectionImpl {
+    @usableFromInline
     internal let collection: RLMCollection
 
     /// A human-readable description of the objects represented by the results.
@@ -119,6 +120,7 @@ extension Projection: KeypathSortable {}
 
     // MARK: Initializers
 
+    @usableFromInline
     internal init(collection: RLMCollection) {
         self.collection = collection
     }

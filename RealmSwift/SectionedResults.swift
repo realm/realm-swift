@@ -780,8 +780,11 @@ public extension RealmSectionedResult where Element: ObjectBase {
 }
 #endif
 
-// Shared implementation of SectionedResults and ResultsSection
-private protocol SectionedResultImpl: RealmSectionedResult {
+// Shared implementation of SectionedResults and ResultsSection.
+// @usableFromInline for the same reason as RealmCollectionImpl: the public members
+// of its extension must be present in the module interface.
+@usableFromInline
+internal protocol SectionedResultImpl: RealmSectionedResult {
     associatedtype Collection: RLMSectionedResult
     var collection: Collection { get set }
     init(rlmSectionedResult: Collection)
@@ -822,7 +825,9 @@ extension SectionedResultImpl {
 /// The container is lazily evaluated, meaning that if the underlying collection has changed a full recalculation of the section keys will take place.
 /// A `SectionedResults` instance can be observed and it also conforms to `ThreadConfined`.
 public struct SectionedResults<Key: _Persistable & Hashable, SectionElement: RealmCollectionValue>: SectionedResultImpl {
+    @usableFromInline
     internal var collection: RLMSectionedResults<RLMValue, RLMValue>
+    @usableFromInline
     internal init(rlmSectionedResult: RLMSectionedResults<RLMValue, RLMValue>) {
         self.collection = rlmSectionedResult
     }
@@ -865,7 +870,9 @@ public struct SectionedResults<Key: _Persistable & Hashable, SectionElement: Rea
 /// A `ResultsSection` instance can be observed and it also conforms to `ThreadConfined`.
 public struct ResultsSection<Key: _Persistable & Hashable, T: RealmCollectionValue>: SectionedResultImpl {
     public typealias Element = T
+    @usableFromInline
     internal var collection: RLMSection<RLMValue, RLMValue>
+    @usableFromInline
     internal init(rlmSectionedResult: RLMSection<RLMValue, RLMValue>) {
         self.collection = rlmSectionedResult
     }
