@@ -83,11 +83,13 @@ import Realm
         self.propertyName = propertyName
         self.handle = handle
     }
+    @usableFromInline
     internal init(collection: RLMCollection) {
         self.propertyName = ""
         self.handle = RLMLinkingObjectsHandle(linkingObjects: collection as! RLMResults<AnyObject>)
     }
 
+    @usableFromInline
     internal var collection: RLMCollection {
         return handle?.results ?? RLMResults<AnyObject>.emptyDetached()
     }
