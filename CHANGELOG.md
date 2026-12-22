@@ -19,6 +19,8 @@ x.y.z Release notes (yyyy-MM-dd)
 * Using Combine to observe a collection on a queue could sometimes discard the
   first change to the collection due to a race condition during observation
   setup.
+* Assigning a new object to an @ObserveObject would continue to observe the old
+  object in addition to the new one, producing spurious change notifications.
 
 ### Breaking Changes
 

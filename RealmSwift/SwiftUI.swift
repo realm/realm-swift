@@ -186,6 +186,7 @@ private final class ObservableStoragePublisher<ObjectType>: Publisher where Obje
     public typealias Failure = Never
 
     var subscribers = [AnySubscriber<Void, Never>]()
+    private var tokens = [NotificationToken]()
     private var value: ObjectType
     private let keyPaths: [String]?
     private let unwrappedValue: ObjectBase?
@@ -213,6 +214,18 @@ private final class ObservableStoragePublisher<ObjectType>: Publisher where Obje
         self.value = value
     }
 
+    // Replace the observed value, stopping observation of the old value and
+    // subscribing all existing subscribers to the new one.
+    func replace(value: ObjectType) {
+        self.value = value
+        tokens.forEach { $0.invalidate() }
+        tokens = subscribers.map { subscriber in
+            ObservationSubscription.subscribe(subscriber) {
+                value._observe(keyPaths, subscriber)
+            }
+        }
+    }
+
     func send() {
         subscribers.forEach {
             _ = $0.receive()
@@ -224,9 +237,9 @@ private final class ObservableStoragePublisher<ObjectType>: Publisher where Obje
         if value.realm != nil && !value.isInvalidated, let value = value.thaw() {
             // This path is for cases where the object is already managed. If an
             // unmanaged object becomes managed it will continue to use KVO.
-            ObservationSubscription.subscribe(subscriber) {
+            tokens.append(ObservationSubscription.subscribe(subscriber) {
                 value._observe(keyPaths, subscriber)
-            }
+            })
         } else if let value = unwrappedValue, !value.isInvalidated {
             // else if the value is unmanaged
             let schema = ObjectSchema(RLMObjectBaseObjectSchema(value)!)
@@ -250,13 +263,7 @@ private class ObservableStorage<ObservedType>: ObservableObject where ObservedTy
         willSet {
             if newValue != value {
                 objectWillChange.send()
-                objectWillChange.update(value: newValue)
-                objectWillChange.subscribers.forEach {
-                    let subscriber = $0
-                    ObservationSubscription.subscribe(subscriber) {
-                        newValue._observe(keyPaths, subscriber)
-                    }
-                }
+                objectWillChange.replace(value: newValue)
             }
         }
     }
