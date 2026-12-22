@@ -53,8 +53,9 @@ FOUNDATION_EXTERN RLMRealm *_Nullable RLMGetCachedRealm(RLMRealmConfiguration *,
 // to perform on it
 FOUNDATION_EXTERN RLMRealm *_Nullable RLMGetAnyCachedRealm(RLMRealmConfiguration *) NS_RETURNS_RETAINED;
 
-// Scheduler an async refresh for the given Realm
+// Schedule an async refresh for the given Realm
 FOUNDATION_EXTERN RLMAsyncRefreshTask *_Nullable RLMRealmRefreshAsync(RLMRealm *rlmRealm) NS_RETURNS_RETAINED;
+void RLMCancelAsyncRefreshes(RLMRealm *realm);
 
 // RLMRealm private members
 @interface RLMRealm ()

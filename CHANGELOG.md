@@ -36,6 +36,8 @@ x.y.z Release notes (yyyy-MM-dd)
 * Subscripting `SectionedResults` or `ResultsSection` with a negative index
   crashed with a Swift runtime trap rather than throwing the same exception as
   other collections.
+* `Realm.asyncRefresh()` would never return if the Realm was invalidated or
+  closed while waiting for the refresh to complete. It now returns `false`.
 
 ### Breaking Changes
 

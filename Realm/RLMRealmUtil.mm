@@ -116,6 +116,10 @@ class RLMNotificationHelper : public realm::BindingContext {
 public:
     RLMNotificationHelper(RLMRealm *realm) : _realm(realm) { }
 
+    ~RLMNotificationHelper() {
+        cancel_refreshes();
+    }
+
     void before_notify() override {
         @autoreleasepool {
             auto blocks = std::move(_beforeNotify);
@@ -211,6 +215,14 @@ public:
         _refreshHandlers.emplace_back(version, completion);
     }
 
+    void cancel_refreshes() {
+        auto handlers = std::move(_refreshHandlers);
+        _refreshHandlers.clear();
+        for (auto& [_, completion] : handlers) {
+            completion(false);
+        }
+    }
+
 private:
     // This is owned by the realm, so it needs to not retain the realm
     __weak RLMRealm *const _realm;
@@ -272,6 +284,12 @@ RLMAsyncRefreshTask *RLMRealmRefreshAsync(RLMRealm *rlmRealm) {
     auto& context = static_cast<RLMNotificationHelper&>(*realm.m_binding_context);
     context.wait_for_refresh(*latest, ^(bool didRefresh) { [refresh complete:didRefresh]; });
     return refresh;
+}
+
+void RLMCancelAsyncRefreshes(RLMRealm *realm) {
+    if (auto context = static_cast<RLMNotificationHelper *>(realm->_realm->m_binding_context.get())) {
+        context->cancel_refreshes();
+    }
 }
 
 void RLMRunAsyncNotifiers(NSString *path) {

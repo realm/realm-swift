@@ -750,6 +750,8 @@ bool copySeedFile(RLMRealmConfiguration *configuration, NSError **error) {
 
     [self detachAllEnumerators];
 
+    RLMCancelAsyncRefreshes(self);
+
     for (auto& objectInfo : _info) {
         for (RLMObservationInfo *info : objectInfo.second.observedObjects) {
             info->willChange(RLMInvalidatedKey);

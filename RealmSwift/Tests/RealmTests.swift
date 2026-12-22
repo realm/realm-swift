@@ -1695,6 +1695,36 @@ extension RealmTests {
         token.invalidate()
     }
 
+    @MainActor
+    func testAsyncRefreshInvalidateWhileWaiting() async throws {
+        // Ensure the main actor is registered with obj-c before opening the
+        // Realm via the obj-c API so that the Realm is main-actor-confined
+        _ = try Realm(configuration: .defaultConfiguration, queue: nil)
+        let (realm, path) = try manuallyAdvancedRealm()
+        let results = realm.objects(SwiftStringObject.self)
+        let token = results.observe { _ in }
+        XCTAssertEqual(results.count, 0)
+
+        let (realm2, _) = try manuallyAdvancedRealm()
+        try! realm2.write {
+            _ = realm2.create(SwiftStringObject.self, value: ["string"])
+        }
+
+        let ex = expectation(description: "asyncRefresh() returned")
+        Task { @MainActor in
+            // The inner task runs once the outer task suspends inside asyncRefresh()
+            Task { @MainActor in
+                realm.invalidate()
+                RLMRunAsyncNotifiers(path)
+            }
+            let didRefresh = await realm.asyncRefresh()
+            XCTAssertFalse(didRefresh)
+            ex.fulfill()
+        }
+        await fulfillment(of: [ex], timeout: 2.0)
+        token.invalidate()
+    }
+
     // MARK: - Async Writes
 
     @MainActor
