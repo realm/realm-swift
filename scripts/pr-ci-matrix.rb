@@ -1,6 +1,6 @@
 #!/usr/bin/env ruby
-XCODE_VERSIONS = %w(26.1 26.2 26.3 26.4.1 26.5 27.0)
-DOC_VERSION = '26.5'
+XCODE_VERSIONS = %w(26.6 27.0 27.1 27.2 27.3)
+DOC_VERSION = '27.3'
 
 all = ->(v) { true }
 latest_only = ->(v) { v == XCODE_VERSIONS.last }
@@ -58,7 +58,7 @@ on:
 
 jobs:
   docs:
-    runs-on: macos-26
+    runs-on: xcode-27
     name: Test docs
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +68,7 @@ jobs:
       - run: sudo xcode-select -switch /Applications/Xcode_#{DOC_VERSION}.app
       - run: bundle exec sh build.sh verify-docs
   swiftlint:
-    runs-on: macos-26
+    runs-on: xcode-27
     name: Check swiftlint
     steps:
       - uses: actions/checkout@v4

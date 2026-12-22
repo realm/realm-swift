@@ -1140,9 +1140,9 @@ x.y.z Release notes (yyyy-MM-dd)
 <!-- ### Breaking Changes - ONLY INCLUDE FOR NEW MAJOR version -->
 
 ### Compatibility
-* Carthage release for Swift is built with Xcode 27.
+* Carthage release for Swift is built with Xcode 27.3.
 * CocoaPods: 1.10 or later.
-* Xcode: 26.1-27.0.
+* Xcode: 26.6-27.3.
 
 ### Internal
 * Upgraded realm-core from ? to ?
