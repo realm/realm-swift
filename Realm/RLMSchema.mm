@@ -58,6 +58,7 @@ const uint64_t RLMNotVersioned = realm::ObjectStore::NotVersioned;
 }
 @end
 
+static auto& s_schemaMutex = *new std::recursive_mutex;
 static RLMSchema *s_sharedSchema = [[RLMSchema alloc] init];
 static NSMutableDictionary *s_localNameToClass = [[NSMutableDictionary alloc] init];
 static RLMSchema *s_privateSharedSchema = [[RLMPrivateSchema alloc] init];
@@ -90,19 +91,20 @@ static void createAccessors(RLMObjectSchema *objectSchema) {
 }
 
 void RLMSchemaEnsureAccessorsCreated(RLMSchema *schema) {
+    std::unique_lock lock(s_schemaMutex, std::defer_lock_t());
     for (RLMObjectSchema *objectSchema in schema.objectSchema) {
         if (objectSchema.accessorClass == objectSchema.objectClass) {
-            // Locking inside the loop to optimize for the common case at
-            // the expense of worse perf in the rare scenario where this is
-            // actually needed.
-            @synchronized(s_localNameToClass) {
-                createAccessors(objectSchema);
+            // Locking inside the loop because we typically won't actually hit
+            // this and would like to optimize the common case
+            if (!lock.owns_lock()) {
+                lock.lock();
             }
+            createAccessors(objectSchema);
         }
     }
 }
 
-// Caller must @synchronize on s_localNameToClass
+// Caller must lock s_schemaMutex
 static RLMObjectSchema *registerClass(Class cls) {
     if (RLMObjectSchema *schema = s_privateSharedSchema[[cls className]]) {
         return schema;
@@ -130,7 +132,7 @@ static RLMObjectSchema *registerClass(Class cls) {
     return schema;
 }
 
-// Caller must @synchronize on s_localNameToClass
+// Caller must lock s_schemaMutex
 static void RLMRegisterClassLocalNames(Class *classes, NSUInteger count) {
     for (NSUInteger i = 0; i < count; i++) {
         Class cls = classes[i];
@@ -217,7 +219,8 @@ static void RLMRegisterClassLocalNames(Class *classes, NSUInteger count) {
     [classes getObjects:classArray.get() range:NSMakeRange(0, count)];
 
     RLMSchema *schema = [[self alloc] init];
-    @synchronized(s_localNameToClass) {
+    {
+        std::lock_guard lock(s_schemaMutex);
         RLMRegisterClassLocalNames(classArray.get(), count);
 
         schema->_objectSchemaByName = [NSMutableDictionary dictionaryWithCapacity:count];
@@ -249,23 +252,22 @@ static void RLMRegisterClassLocalNames(Class *classes, NSUInteger count) {
 }
 
 + (RLMObjectSchema *)sharedSchemaForClass:(Class)cls {
-    @synchronized(s_localNameToClass) {
-        // We create instances of Swift objects during schema init, and they
-        // obviously need to not also try to initialize the schema
-        if (s_sharedSchemaState == SharedSchemaState::Initializing) {
-            return nil;
-        }
-        // Don't register the base classes in the schema even if someone calls
-        // sharedSchema on them directly
-        if (cls == [RLMObjectBase class] || class_getSuperclass(cls) == [RLMObjectBase class]) {
-            return nil;
-        }
-
-        RLMRegisterClassLocalNames(&cls, 1);
-        RLMObjectSchema *objectSchema = registerClass(cls);
-        [cls initializeLinkedObjectSchemas];
-        return objectSchema;
+    std::lock_guard lock(s_schemaMutex);
+    // We create instances of Swift objects during schema init, and they
+    // obviously need to not also try to initialize the schema
+    if (s_sharedSchemaState == SharedSchemaState::Initializing) {
+        return nil;
     }
+    // Don't register the base classes in the schema even if someone calls
+    // sharedSchema on them directly
+    if (cls == [RLMObjectBase class] || class_getSuperclass(cls) == [RLMObjectBase class]) {
+        return nil;
+    }
+
+    RLMRegisterClassLocalNames(&cls, 1);
+    RLMObjectSchema *objectSchema = registerClass(cls);
+    [cls initializeLinkedObjectSchemas];
+    return objectSchema;
 }
 
 + (instancetype)partialSharedSchema {
@@ -278,45 +280,45 @@ static void RLMRegisterClassLocalNames(Class *classes, NSUInteger count) {
 
 // schema based on runtime objects
 + (instancetype)sharedSchema {
-    @synchronized(s_localNameToClass) {
-        // We replace this method with one which just returns s_sharedSchema
-        // once initialization is complete, but we still need to check if it's
-        // already complete because it may have been done by another thread
-        // while we were waiting for the lock
-        if (s_sharedSchemaState == SharedSchemaState::Initialized) {
-            return s_sharedSchema;
-        }
+    std::lock_guard lock(s_schemaMutex);
 
-        if (s_sharedSchemaState == SharedSchemaState::Initializing) {
-            @throw RLMException(@"Illegal recursive call of +[%@ %@]. Note: Properties of Swift `Object` classes must not be prepopulated with queried results from a Realm.", self, NSStringFromSelector(_cmd));
-        }
-
-        s_sharedSchemaState = SharedSchemaState::Initializing;
-        try {
-            // Make sure we've discovered all classes
-            {
-                unsigned int numClasses;
-                using malloc_ptr = std::unique_ptr<__unsafe_unretained Class[], decltype(&free)>;
-                malloc_ptr classes(objc_copyClassList(&numClasses), &free);
-                RLMRegisterClassLocalNames(classes.get(), numClasses);
-            }
-
-            [s_localNameToClass enumerateKeysAndObjectsUsingBlock:^(NSString *, Class cls, BOOL *) {
-                registerClass(cls);
-            }];
-        }
-        catch (...) {
-            s_sharedSchemaState = SharedSchemaState::Uninitialized;
-            throw;
-        }
-
-        // Replace this method with one that doesn't need to acquire a lock
-        Class metaClass = objc_getMetaClass(class_getName(self));
-        IMP imp = imp_implementationWithBlock(^{ return s_sharedSchema; });
-        class_replaceMethod(metaClass, @selector(sharedSchema), imp, "@@:");
-
-        s_sharedSchemaState = SharedSchemaState::Initialized;
+    // We replace this method with one which just returns s_sharedSchema
+    // once initialization is complete, but we still need to check if it's
+    // already complete because it may have been done by another thread
+    // while we were waiting for the lock
+    if (s_sharedSchemaState == SharedSchemaState::Initialized) {
+        return s_sharedSchema;
     }
+
+    if (s_sharedSchemaState == SharedSchemaState::Initializing) {
+        @throw RLMException(@"Illegal recursive call of +[%@ %@]. Note: Properties of Swift `Object` classes must not be prepopulated with queried results from a Realm.", self, NSStringFromSelector(_cmd));
+    }
+
+    s_sharedSchemaState = SharedSchemaState::Initializing;
+    try {
+        // Make sure we've discovered all classes
+        {
+            unsigned int numClasses;
+            using malloc_ptr = std::unique_ptr<__unsafe_unretained Class[], decltype(&free)>;
+            malloc_ptr classes(objc_copyClassList(&numClasses), &free);
+            RLMRegisterClassLocalNames(classes.get(), numClasses);
+        }
+
+        [s_localNameToClass enumerateKeysAndObjectsUsingBlock:^(NSString *, Class cls, BOOL *) {
+            registerClass(cls);
+        }];
+    }
+    catch (...) {
+        s_sharedSchemaState = SharedSchemaState::Uninitialized;
+        throw;
+    }
+
+    // Replace this method with one that doesn't need to acquire a lock
+    Class metaClass = objc_getMetaClass(class_getName(self));
+    IMP imp = imp_implementationWithBlock(^{ return s_sharedSchema; });
+    class_replaceMethod(metaClass, @selector(sharedSchema), imp, "@@:");
+
+    s_sharedSchemaState = SharedSchemaState::Initialized;
 
     return s_sharedSchema;
 }
@@ -337,6 +339,7 @@ static void RLMRegisterClassLocalNames(Class *classes, NSUInteger count) {
 }
 
 + (Class)classForString:(NSString *)className {
+    std::lock_guard lock(s_schemaMutex);
     if (Class cls = s_localNameToClass[className]) {
         return cls;
     }

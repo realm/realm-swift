@@ -344,6 +344,39 @@ RLM_COLLECTION_TYPE(NotARealClass)
 
 @implementation SchemaTests
 
+- (void)testConcurrentClassForStringRegistration {
+    // Ensure the shared schema is initialized before creating the classes so
+    // that they don't end up in it
+    [RLMSchema sharedSchema];
+
+    static int s_run = 0;
+    const int classCount = 64;
+    const size_t threadCount = 8;
+    for (int iteration = 0; iteration < 10; ++iteration) {
+        int run = s_run++;
+        // Names with a '.' are treated as Swift class names and have the
+        // module name stripped, so classForString: can only find them by
+        // scanning all classes and registering them, which writes to the
+        // class name cache.
+        NSMutableArray<NSString *> *names = [NSMutableArray new];
+        NSMutableArray<Class> *classes = [NSMutableArray new];
+        for (int i = 0; i < classCount; ++i) {
+            NSString *name = [NSString stringWithFormat:@"RaceTestClass%d_%d", run, i];
+            NSString *fullName = [@"RLMRaceTest." stringByAppendingString:name];
+            Class cls = objc_allocateClassPair(StringObject.class, fullName.UTF8String, 0);
+            objc_registerClassPair(cls);
+            [names addObject:name];
+            [classes addObject:cls];
+        }
+
+        dispatch_apply(threadCount, DISPATCH_APPLY_AUTO, ^(size_t thread) {
+            for (size_t i = thread; i < classCount; i += threadCount) {
+                XCTAssertEqual([RLMSchema classForString:names[i]], classes[i]);
+            }
+        });
+    }
+}
+
 - (void)testNoSchemaForUnmanagedObjectClasses {
     RLMSchema *schema = [RLMSchema sharedSchema];
     XCTAssertNil([schema schemaForClassName:@"RLMObject"]);

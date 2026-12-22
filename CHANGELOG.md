@@ -30,6 +30,9 @@ x.y.z Release notes (yyyy-MM-dd)
   all objects in the dictionary would crash with an assertion failure.
 * Indexing a detached LinkingObjects collection dereferenced a null pointer
   rather than throwing an appropriate exception.
+* Fix a data race in schema initialization when creating an unmanaged object
+  concurrently with opening a Realm for the first time which could lead to
+  strange crashes.
 
 ### Breaking Changes
 
