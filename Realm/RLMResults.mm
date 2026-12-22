@@ -212,6 +212,10 @@ static inline void RLMResultsValidateInWriteTransaction(__unsafe_unretained RLMR
 }
 
 - (id)objectAtIndex:(NSUInteger)index {
+    if (!_info) {
+        @throw RLMException(@"Index %zu is out of bounds (must be less than 0).",
+                            index);
+    }
     RLMAccessorContext ctx(*_info);
     return translateErrors([&] {
         return _results.get(ctx, index);

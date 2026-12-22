@@ -1283,4 +1283,14 @@ static RLMResults<IntObject *> *testResults(void) {
     });
 }
 
+- (void)testObjectAtIndexOnDetachedResults {
+    DogObject *dog = [[DogObject alloc] init];
+    RLMLinkingObjects *owners = dog.owners; // detached results (no backing realm)
+
+    XCTAssertEqual(owners.count, 0U);
+    XCTAssertNil(owners.firstObject);
+    RLMAssertThrowsWithReason([owners objectAtIndex:0],
+                              @"Index 0 is out of bounds (must be less than 0).");
+}
+
 @end

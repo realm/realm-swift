@@ -28,6 +28,8 @@ x.y.z Release notes (yyyy-MM-dd)
   the closest double rather the preserving full precision.
 * Deleting a single object contained in a RLMDictionary/Map and then deleting
   all objects in the dictionary would crash with an assertion failure.
+* Indexing a detached LinkingObjects collection dereferenced a null pointer
+  rather than throwing an appropriate exception.
 
 ### Breaking Changes
 
