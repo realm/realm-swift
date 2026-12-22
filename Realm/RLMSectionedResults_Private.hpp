@@ -66,6 +66,7 @@ NSUInteger RLMFastEnumerate(NSFastEnumerationState *state,
 
 - (RLMSectionedResultsEnumerator *)fastEnumerator;
 - (RLMClassInfo *)objectInfo;
+- (RLMSection *)snapshot;
 
 NSUInteger RLMFastEnumerate(NSFastEnumerationState *state,
                             NSUInteger len,

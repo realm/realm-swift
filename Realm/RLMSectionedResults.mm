@@ -174,7 +174,7 @@ struct SectionedResultsKeyProjection {
 
 - (instancetype)initWithResultsSection:(RLMSection *)resultsSection {
     if (self = [super init]) {
-        _sectionedResult = resultsSection;
+        _sectionedResult = [resultsSection snapshot];
         return self;
     }
     return nil;
@@ -243,6 +243,10 @@ NSUInteger RLMFastEnumerate(NSFastEnumerationState *state,
 }
 
 @interface RLMSectionedResults () <RLMThreadConfined_Private>
+@end
+
+@interface RLMSectionedResultsSnapshot : RLMSectionedResults
+- (instancetype)initWithParent:(RLMSectionedResults *)parent;
 @end
 
 @implementation RLMSectionedResults {
@@ -460,15 +464,36 @@ keyPaths:(std::optional<std::vector<std::vector<std::pair<realm::TableKey, realm
 }
 
 - (RLMSectionedResults *)snapshot {
-    RLMSectionedResults *sr = [RLMSectionedResults new];
-    sr->_sectionedResults = _sectionedResults.snapshot();
-    sr->_info = _info;
-    sr->_realm = _realm;
-    return sr;
+    return translateErrors([&] {
+        return [[RLMSectionedResultsSnapshot alloc] initWithParent:self];
+    });
 }
 
 - (BOOL)isFrozen {
     return translateErrors([&] { return _sectionedResults.is_frozen(); });
+}
+
+@end
+
+@implementation RLMSectionedResultsSnapshot {
+    RLMSectionedResults *_parent;
+}
+
+- (instancetype)initWithParent:(RLMSectionedResults *)parent {
+    if (self = [super initWithSectionedResults:parent->_sectionedResults.snapshot()
+                                    objectInfo:*parent.objectInfo
+                                      keyBlock:parent->_keyBlock]) {
+        _parent = parent;
+    }
+    return self;
+}
+
+- (RLMSectionedResults *)snapshot {
+    return self;
+}
+
+- (realm::ThreadSafeReference)makeThreadSafeReference {
+    return [_parent makeThreadSafeReference];
 }
 
 @end
@@ -566,6 +591,19 @@ keyPaths:(std::optional<std::vector<std::vector<std::pair<realm::TableKey, realm
     return [[RLMSectionedResultsEnumerator alloc] initWithResultsSection:self];
 }
 
+- (RLMSection *)snapshot {
+    return translateErrors([&] {
+        RLMSectionedResults *parent = [_parent snapshot];
+        // Sections obtained from a snapshot (such as when enumerating the
+        // parent sectioned results) are already stable
+        if (parent == _parent) {
+            return self;
+        }
+        return [[RLMSection alloc] initWithResultsSection:parent->_sectionedResults[_resultsSection.key()]
+                                                   parent:parent];
+    });
+}
+
 - (NSUInteger)countByEnumeratingWithState:(NSFastEnumerationState *)state
                                   objects:(__unused __unsafe_unretained id [])buffer
                                     count:(NSUInteger)len {
@@ -620,7 +658,7 @@ keyPaths:(std::optional<std::vector<std::vector<std::pair<realm::TableKey, realm
 #pragma mark - Thread Confined Protocol Conformance
 
 - (realm::ThreadSafeReference)makeThreadSafeReference {
-    return _parent->_results;
+    return [_parent makeThreadSafeReference];
 }
 
 - (RLMSectionMetadata *)objectiveCMetadata {

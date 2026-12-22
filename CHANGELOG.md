@@ -38,6 +38,11 @@ x.y.z Release notes (yyyy-MM-dd)
   other collections.
 * `Realm.asyncRefresh()` would never return if the Realm was invalidated or
   closed while waiting for the refresh to complete. It now returns `false`.
+* Creating a thread-safe reference to a `RLMSection`/`ResultsSection` obtained
+  by iterating over a sectioned results collection crashed.
+* Enumerating a `RLMSection`/`ResultsSection` while modifying the objects in it
+  could skip or repeat objects as it enumerated the live section rather than a
+  snapshot as other collections do.
 
 ### Breaking Changes
 

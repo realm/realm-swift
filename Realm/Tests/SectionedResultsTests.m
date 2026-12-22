@@ -548,6 +548,70 @@
     XCTAssertEqual(forLoopCount, originalCount);
 }
 
+- (void)testSectionFromFastEnumeration {
+    [self createObjects];
+    RLMRealm *realm = self.realmWithTestPath;
+    RLMResults<AllTypesObject *> *results = [AllTypesObject allObjectsInRealm:realm];
+    RLMSectionedResults<NSString *, AllTypesObject *> *sr = [results sectionedResultsSortedUsingKeyPath:@"stringCol"
+                                                                                              ascending:YES
+                                                                                               keyBlock:^id<RLMValue>(AllTypesObject *value) {
+        return value.stringCol;
+    }];
+
+    // Sections obtained via fast enumeration have a snapshot as their parent,
+    // and should still support everything a section obtained via subscript does
+    RLMSection *section;
+    for (RLMSection *s in sr) {
+        section = s;
+        break;
+    }
+    id<RLMValue> key = section.key;
+    NSUInteger count = section.count;
+    XCTAssertEqualObjects(key, sr[0].key);
+    XCTAssertEqual(count, sr[0].count);
+
+    RLMSection *frozen = [section freeze];
+    XCTAssertTrue(frozen.frozen);
+    XCTAssertEqualObjects(frozen.key, key);
+    XCTAssertEqual(frozen.count, count);
+
+    RLMThreadSafeReference *ref = [RLMThreadSafeReference referenceWithThreadConfined:section];
+    [self dispatchAsyncAndWait:^{
+        RLMRealm *realm = self.realmWithTestPath;
+        RLMSection *resolved = [realm resolveThreadSafeReference:ref];
+        XCTAssertEqualObjects(resolved.key, key);
+        XCTAssertEqual(resolved.count, count);
+    }];
+}
+
+- (void)testEnumerateSectionWhileModifying {
+    RLMRealm *realm = self.realmWithTestPath;
+    [realm beginWriteTransaction];
+    for (int i = 0; i < 40; i++) {
+        [StringObject createInRealm:realm withValue:@[[NSString stringWithFormat:@"a%02d", i]]];
+    }
+    RLMSectionedResults<NSString *, StringObject *> *sr = [[StringObject allObjectsInRealm:realm]
+                                                           sectionedResultsSortedUsingKeyPath:@"stringCol"
+                                                           ascending:YES
+                                                           keyBlock:^id<RLMValue>(StringObject *value) {
+        return value.firstLetter;
+    }];
+    RLMSection *section = sr[0];
+    XCTAssertEqual(section.count, 40U);
+
+    // Modifying the objects moves them out of the section. Enumeration should
+    // be over a snapshot of the section and so still visit every object.
+    NSUInteger iterated = 0;
+    for (StringObject *obj in section) {
+        obj.stringCol = [@"b" stringByAppendingString:obj.stringCol];
+        iterated++;
+    }
+    XCTAssertEqual(iterated, 40U);
+    XCTAssertEqual(sr.count, 1U);
+    XCTAssertEqualObjects(sr[0].key, @"b");
+    [realm cancelWriteTransaction];
+}
+
 static RLMSectionedResultsChange *getChange(SectionedResultsTests *self, void (^block)(RLMRealm *)) {
     __block RLMSectionedResultsChange *changes;
     RLMRealm *realm = [RLMRealm defaultRealm];
