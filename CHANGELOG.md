@@ -24,6 +24,8 @@ x.y.z Release notes (yyyy-MM-dd)
 * -[RLMRealm transactionWithoutNotifying:block:error:] would call the block even
   if beginning the write transaction failed (e.g. due to the Realm being closed
   already).
+* -[RLMDecimal128 negate] and -[RLMDecimal128 magnitude] rounded the value to
+  the closest double rather the preserving full precision.
 
 ### Breaking Changes
 

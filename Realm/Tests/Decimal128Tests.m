@@ -159,4 +159,21 @@
     XCTAssertTrue([d2 isEqual:exp2]);
 }
 
+- (void)testNegateAndMagnitudePreservePrecision {
+    RLMDecimal128 *d = [[RLMDecimal128 alloc] initWithString:@"123456789012345678901234567890123456.123"];
+    NSString *digits = d.stringValue;
+
+    // magnitude of a positive value must be the value itself, bit-for-bit.
+    XCTAssertEqualObjects([d magnitude].stringValue, digits);
+
+    // negate must be exact: negate( negate(x) ) == x, with full precision.
+    RLMDecimal128 *copy = [[RLMDecimal128 alloc] initWithString:digits];
+    [copy negate];
+    NSString *negated = [digits stringByReplacingCharactersInRange:NSMakeRange(0, 1) withString:@"-"];
+    XCTAssertEqualObjects(copy.stringValue,
+                          [[RLMDecimal128 alloc] initWithString:negated].stringValue);
+    [copy negate];
+    XCTAssertEqualObjects(copy.stringValue, digits, @"double negate must round-trip exactly");
+}
+
 @end

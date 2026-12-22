@@ -160,13 +160,24 @@
     return _value.is_nan();
 }
 
+static realm::Decimal128 negate(realm::Decimal128 dec) {
+    realm::Decimal128::Bid128 coefficient;
+    int exponent;
+    bool sign;
+    dec.unpack(coefficient, exponent, sign);
+    return realm::Decimal128(coefficient, exponent, !sign);
+}
+
 - (RLMDecimal128 *)magnitude {
-    auto result = realm::Decimal128(abs(self.doubleValue));
-    return [[RLMDecimal128 alloc] initWithDecimal128:result];
+    realm::Decimal128::Bid128 coefficient;
+    int exponent;
+    bool sign;
+    _value.unpack(coefficient, exponent, sign);
+    return sign ? [[RLMDecimal128 alloc] initWithDecimal128:negate(_value)] : self;
 }
 
 - (void)negate {
-    _value = realm::Decimal128(-self.doubleValue);
+    _value = negate(_value);
 }
 
 + (RLMDecimal128 *)minimumDecimalNumber {
