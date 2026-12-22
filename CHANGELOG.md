@@ -48,6 +48,8 @@ x.y.z Release notes (yyyy-MM-dd)
 * Opening a Realm with a `seedFilePath` set would crash with an uncaught C++
   exception rather than reporting an error if the lock file could not be
   opened (such as if the parent directory does not exist).
+* `List.move(fromOffsets:toOffset:)` produced the wrong order when moving more
+  than one element (such as with SwiftUI's `onMove` with multiple selection).
 
 ### Breaking Changes
 

@@ -372,6 +372,46 @@ class ListTests: TestCase {
         XCTAssertEqual(array[0].stringCol, "1")
         XCTAssertEqual(array[1].stringCol, "3")
         XCTAssertEqual(array[2].stringCol, "2")
+
+    }
+
+    func testMoveFromMultipleOffsets() {
+        guard let array = array else {
+            fatalError("Test precondition failure")
+        }
+        let values = ["A", "B", "C", "D", "E"]
+        let objects = values.map { SwiftStringObject(value: [$0]) }
+
+        func check(_ offsets: IndexSet, _ destination: Int, line: UInt = #line) {
+            array.removeAll()
+            array.append(objectsIn: objects)
+            // Reference implementation of the semantics of
+            // MutableCollection.move(fromOffsets:toOffset:)
+            var expected = values.enumerated().filter { !offsets.contains($0.offset) }.map(\.element)
+            expected.insert(contentsOf: offsets.map { values[$0] },
+                            at: destination - offsets.count(in: 0..<destination))
+            array.move(fromOffsets: offsets, toOffset: destination)
+            XCTAssertEqual(Array(array.map(\.stringCol)), expected,
+                           "offsets: \(Array(offsets)), destination: \(destination)", line: line)
+        }
+
+        check([0, 1], 3)
+        check([0, 1], 5)
+        check([3, 4], 0)
+        check([3, 4], 1)
+        check([0, 4], 2)
+        check([0, 2, 4], 3)
+        check([1, 2, 3], 2)
+        check([0, 1, 2, 3, 4], 2)
+        check([1, 3], 0)
+        check([1, 3], 5)
+        // Exhaustively check every combination of offsets and destination
+        for mask in 0..<(1 << values.count) {
+            let offsets = IndexSet((0..<values.count).filter { mask & (1 << $0) != 0 })
+            for destination in 0...values.count {
+                check(offsets, destination)
+            }
+        }
     }
 
     func testReplaceRange() {

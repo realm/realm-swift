@@ -347,12 +347,22 @@ extension List: MutableCollection {
     }
     /// :nodoc:
     public func move(fromOffsets offsets: IndexSet, toOffset destination: Int) {
-        for offset in offsets {
-            var d = destination
-            if destination > offset {
-                d = destination - 1
-            }
-            move(from: offset, to: d)
+        // Elements before the destination are moved one at a time to just
+        // before the destination. Each move shifts the remaining unmoved
+        // elements before the destination down by one, so the source offset
+        // needs to be adjusted by the number of elements already moved.
+        var movedBelow = 0
+        for offset in offsets where offset < destination {
+            move(from: offset - movedBelow, to: destination - 1)
+            movedBelow += 1
+        }
+        // Elements at or after the destination are moved in ascending order to
+        // just after the previously moved elements. These moves don't affect
+        // the position of any later source offsets.
+        var movedAbove = 0
+        for offset in offsets where offset >= destination {
+            move(from: offset, to: destination + movedAbove)
+            movedAbove += 1
         }
     }
 
