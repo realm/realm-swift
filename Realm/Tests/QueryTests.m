@@ -3856,6 +3856,31 @@ static NSData *data(const char *str) {
                               @"Operator 'custom selector' not supported for type 'mixed'");
 }
 
+- (void)testDiacriticInsensitiveStringQueryOnMixedWithNonStringValues {
+    RLMRealm *realm = [self realm];
+    [realm beginWriteTransaction];
+    [MixedObject createInRealm:realm withValue:@[@1, @[@1, @2.5]]];
+    [MixedObject createInRealm:realm withValue:@[@"abc", @[@1, @"abc"]]];
+    [MixedObject createInRealm:realm withValue:@[NSNull.null, @[NSNull.null]]];
+    [MixedObject createInRealm:realm withValue:@[[NSDate date], @[[NSDate date]]]];
+    [realm commitWriteTransaction];
+
+    // Non-string values should never match string comparisons rather than
+    // throwing while evaluating the query
+    XCTAssertEqual(1U, ([MixedObject objectsInRealm:realm where:@"anyCol CONTAINS[d] 'b'"].count));
+    XCTAssertEqual(1U, ([MixedObject objectsInRealm:realm where:@"anyCol CONTAINS[cd] 'B'"].count));
+    XCTAssertEqual(1U, ([MixedObject objectsInRealm:realm where:@"anyCol ==[d] 'abc'"].count));
+    XCTAssertEqual(1U, ([MixedObject objectsInRealm:realm where:@"anyCol ==[cd] 'ABC'"].count));
+    XCTAssertEqual(3U, ([MixedObject objectsInRealm:realm where:@"anyCol !=[d] 'abc'"].count));
+    XCTAssertEqual(3U, ([MixedObject objectsInRealm:realm where:@"anyCol !=[cd] 'ABC'"].count));
+
+    XCTAssertEqual(1U, ([MixedObject objectsInRealm:realm where:@"ANY anyArray CONTAINS[d] 'b'"].count));
+    XCTAssertEqual(1U, ([MixedObject objectsInRealm:realm where:@"ANY anyArray CONTAINS[cd] 'B'"].count));
+    XCTAssertEqual(1U, ([MixedObject objectsInRealm:realm where:@"ANY anyArray ==[d] 'abc'"].count));
+    XCTAssertEqual(1U, ([MixedObject objectsInRealm:realm where:@"ANY anyArray ==[cd] 'ABC'"].count));
+    XCTAssertEqual(4U, ([MixedObject objectsInRealm:realm where:@"ANY anyArray !=[cd] 'ABC'"].count));
+}
+
 - (void)testCollectionsQueryAllValuesAllKeys {
     RLMRealm *realm = [self realm];
     [realm beginWriteTransaction];

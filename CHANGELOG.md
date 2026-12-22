@@ -59,6 +59,9 @@ x.y.z Release notes (yyyy-MM-dd)
 * Using an unsupported operator (such as a custom selector) in a query on a
   mixed property silently matched every object rather than throwing an
   exception.
+* Diacritic-insensitive string comparisons (`==[d]`, `!=[d]`, `CONTAINS[d]`) on
+  mixed properties or collections of mixed would throw an exception (or crash
+  in debug builds) when the property contained a non-string value.
 
 ### Breaking Changes
 

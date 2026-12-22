@@ -108,6 +108,10 @@ bool isObjectValidForProperty(id value, RLMProperty *prop) {
 // Equal and ContainsSubstring are used by QueryBuilder::add_string_constraint as the comparator
 // for performing diacritic-insensitive comparisons.
 
+bool is_string_like(Mixed const& m) {
+    return m.is_null() || m.is_type(type_String) || m.is_type(type_Binary);
+}
+
 StringData get_string(Mixed const& m) {
     if (m.is_null())
         return StringData();
@@ -117,8 +121,7 @@ StringData get_string(Mixed const& m) {
     return StringData(b.data(), b.size());
 }
 
-bool equal(CFStringCompareFlags options, StringData v1, StringData v2)
-{
+bool equal(CFStringCompareFlags options, StringData v1, StringData v2) {
     if (v1.is_null() || v2.is_null()) {
         return v1.is_null() == v2.is_null();
     }
@@ -138,6 +141,8 @@ struct Equal {
 
     bool operator()(Mixed v1, Mixed v2) const
     {
+        if (!is_string_like(v1) || !is_string_like(v2))
+            return false;
         return equal(options, get_string(v1), get_string(v2));
     }
 
@@ -151,6 +156,8 @@ struct NotEqual {
 
     bool operator()(Mixed v1, Mixed v2) const
     {
+        if (!is_string_like(v1) || !is_string_like(v2))
+            return true;
         return !equal(options, get_string(v1), get_string(v2));
     }
 
@@ -189,6 +196,8 @@ struct ContainsSubstring {
 
     bool operator()(Mixed v1, Mixed v2) const
     {
+        if (!is_string_like(v1) || !is_string_like(v2))
+            return false;
         return contains_substring(options, get_string(v1), get_string(v2));
     }
 
