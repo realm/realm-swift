@@ -405,7 +405,9 @@ static NSMutableArray *resultsToArray(RLMClassInfo& info, realm::Results r) {
     RLMObservationTracker tracker(_realm, true);
     translateErrors([&] {
         for (auto&& [key, value] : _backingCollection) {
-            _realm.group.get_object(value.get_link()).remove();
+            if (!value.is_null()) {
+                _realm.group.get_object(value.get_link()).remove();
+            }
         }
         _backingCollection.remove_all();
     });

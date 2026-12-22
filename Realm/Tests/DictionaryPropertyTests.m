@@ -1720,4 +1720,28 @@ static RLMDictionary<NSString *, IntObject *><RLMString, IntObject> *managedTest
     [realm cancelWriteTransaction];
 }
 
+- (void)testDeleteObjectsFromDictionaryWithNullifiedLink {
+    RLMRealm *realm = [RLMRealm defaultRealm];
+    [realm beginWriteTransaction];
+    DogDictionaryObject *dict = [[DogDictionaryObject alloc] init];
+    DogObject *dog = [[DogObject alloc] init];
+    dog.dogName = @"Rex";
+    dict.dogs[@"a"] = dog;
+    [realm addObject:dict];
+    [realm commitWriteTransaction];
+
+    // Deleting the referenced object should leave the key present with a null value.
+    [realm beginWriteTransaction];
+    [realm deleteObject:dog];
+    [realm commitWriteTransaction];
+    XCTAssertEqualObjects(dict.dogs[@"a"], NSNull.null);
+
+    // deleteObjectsFromRealm must tolerate the null entry: it should delete any
+    // remaining valid entries and empty the dictionary, not assert.
+    [realm beginWriteTransaction];
+    [realm deleteObjects:dict.dogs];
+    [realm commitWriteTransaction];
+    XCTAssertEqual(dict.dogs.count, 0U);
+}
+
 @end

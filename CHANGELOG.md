@@ -26,6 +26,8 @@ x.y.z Release notes (yyyy-MM-dd)
   already).
 * -[RLMDecimal128 negate] and -[RLMDecimal128 magnitude] rounded the value to
   the closest double rather the preserving full precision.
+* Deleting a single object contained in a RLMDictionary/Map and then deleting
+  all objects in the dictionary would crash with an assertion failure.
 
 ### Breaking Changes
 
