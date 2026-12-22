@@ -1293,4 +1293,15 @@ static RLMResults<IntObject *> *testResults(void) {
                               @"Index 0 is out of bounds (must be less than 0).");
 }
 
+- (void)testFreezeDetachedResults {
+    DogObject *dog = [[DogObject alloc] init];
+    RLMLinkingObjects *owners = dog.owners; // detached results (no backing realm)
+
+    XCTAssertFalse(owners.frozen);
+    RLMAssertThrowsWithReason([owners freeze],
+                              @"This method may only be called on RLMResults instances retrieved from an RLMRealm");
+    // Thawing a non-frozen collection is a no-op
+    XCTAssertEqual([owners thaw], owners);
+}
+
 @end

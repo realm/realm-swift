@@ -43,6 +43,8 @@ x.y.z Release notes (yyyy-MM-dd)
 * Enumerating a `RLMSection`/`ResultsSection` while modifying the objects in it
   could skip or repeat objects as it enumerated the live section rather than a
   snapshot as other collections do.
+* Freezing a detached LinkingObjects collection dereferenced a null pointer
+  rather than throwing an appropriate exception.
 
 ### Breaking Changes
 

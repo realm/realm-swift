@@ -524,6 +524,9 @@ returnNilForEmpty:(BOOL)returnNilForEmpty {
 }
 
 - (instancetype)resolveInRealm:(RLMRealm *)realm {
+    if (!_info) {
+        @throw RLMException(@"This method may only be called on RLMResults instances retrieved from an RLMRealm");
+    }
     return translateErrors([&] {
         return [self.class resultsWithObjectInfo:_info->resolve(realm)
                                          results:_results.freeze(realm->_realm)];
