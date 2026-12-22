@@ -21,6 +21,9 @@ x.y.z Release notes (yyyy-MM-dd)
   setup.
 * Assigning a new object to an @ObserveObject would continue to observe the old
   object in addition to the new one, producing spurious change notifications.
+* -[RLMRealm transactionWithoutNotifying:block:error:] would call the block even
+  if beginning the write transaction failed (e.g. due to the Realm being closed
+  already).
 
 ### Breaking Changes
 

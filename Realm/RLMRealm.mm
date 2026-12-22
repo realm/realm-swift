@@ -618,7 +618,9 @@ bool copySeedFile(RLMRealmConfiguration *configuration, NSError **error) {
 }
 
 - (BOOL)transactionWithoutNotifying:(NSArray<RLMNotificationToken *> *)tokens block:(__attribute__((noescape)) void(^)(void))block error:(NSError **)error {
-    [self beginWriteTransactionWithError:error];
+    if (![self beginWriteTransactionWithError:error]) {
+        return NO;
+    }
     block();
     if (_realm->is_in_transaction()) {
         return [self commitWriteTransactionWithoutNotifying:tokens error:error];
