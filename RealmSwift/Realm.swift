@@ -123,9 +123,7 @@ public typealias AsyncTransactionId = RLMAsyncTransactionId
 
      Opening a Realm asynchronously will perform all work needed to get the Realm to
      a usable state (such as running potentially time-consuming migrations) on a
-     background thread before dispatching to the given queue. In addition,
-     synchronized Realms wait for all remote content available at the time the
-     operation began to be downloaded and available locally.
+     background thread before dispatching to the given queue.
 
      The Realm passed to the callback function is confined to the callback
      queue as if `Realm(configuration:queue:)` was used.
@@ -152,24 +150,14 @@ public typealias AsyncTransactionId = RLMAsyncTransactionId
     }
 
     /**
-     A task object which can be used to observe or cancel an async open.
-
-     When a synchronized Realm is opened asynchronously, the latest state of the
-     Realm is downloaded from the server before the completion callback is
-     invoked. This task object can be used to observe the state of the download
-     or to cancel it. This should be used instead of trying to observe the
-     download via the sync session as the sync session itself is created
-     asynchronously, and may not exist yet when Realm.asyncOpen() returns.
+     A task object which can be used to cancel an async open before the
+     completion callback is invoked.
      */
     @frozen public struct AsyncOpenTask {
         internal let rlmTask: RLMAsyncOpenTask
 
         /**
          Cancel the asynchronous open.
-
-         Any download in progress will be cancelled, and the completion block for this
-         async open will never be called. If multiple async opens on the same Realm are
-         happening concurrently, all other opens will fail with the error "operation cancelled".
          */
         public func cancel() { rlmTask.cancel() }
 
@@ -1099,11 +1087,9 @@ extension Realm {
      By default this simply returns the Realm instance exactly as if the
      synchronous initializer was used. It optionally can instead open the Realm
      asynchronously, performing all work needed to get the Realm to a usable
-     state on a background thread. For local Realms, this means that migrations
-     will be run in the background, and for synchronized Realms all data will
-     be downloaded from the server before the Realm is returned.
+     state on a background thread. This means that migrations will be run in
+     the background before the Realm is returned.
      - parameter configuration: A configuration object to use when opening the Realm.
-     all data from the server.
      - throws: An `NSError` if the Realm could not be initialized.
      - returns: An open Realm.
      */
@@ -1125,8 +1111,7 @@ extension Realm {
      ``asyncWrite`` and ``asyncRefresh``.
 
      All initialization work to prepare the Realm for work, such as creating,
-     migrating, or compacting the file on disk, and waiting for synchronized
-     Realms to download the latest data from the server is done on a background
+     migrating, or compacting the file on disk, is done on a background
      thread and does not block the calling executor.
 
      When using actor-isolated Realms, enabling struct concurrency checking
@@ -1161,13 +1146,10 @@ extension Realm {
      ``asyncWrite`` and ``asyncRefresh``.
 
      All initialization work to prepare the Realm for work, such as creating,
-     migrating, or compacting the file on disk, and waiting for synchronized
-     Realms to download the latest data from the server is done on a background
+     migrating, or compacting the file on disk, is done on a background
      thread and does not block the calling executor.
 
      - parameter configuration: A configuration object to use when opening the Realm.
-     - parameter downloadBeforeOpen: When opening the Realm should first download
-     all data from the server.
      - throws: An `NSError` if the Realm could not be initialized.
                `CancellationError` if the task is cancelled.
      - returns: An open Realm.
