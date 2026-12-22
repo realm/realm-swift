@@ -152,7 +152,7 @@ public struct Query<T> {
         if case let .keyPath(kp, options) = node {
             var keyPaths = kp
             if keyPaths.count > 1 {
-                keyPaths.insert(aggregate, at: 1)
+                keyPaths.insert(aggregate, at: keyPaths.count - 1)
             } else {
                 keyPaths.append(aggregate)
             }

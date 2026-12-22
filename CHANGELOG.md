@@ -53,6 +53,9 @@ x.y.z Release notes (yyyy-MM-dd)
 * Observing an object on a queue would crash if the object was deleted before
   the observation was registered on the target queue. A deletion notification
   is now delivered instead.
+* Using `.min`, `.max`, `.avg` or `.sum` in a type-safe query on a key path
+  which traverses a link before the collection (e.g.
+  `$0.parent.children.age.avg`) produced an invalid key path.
 
 ### Breaking Changes
 

@@ -2198,6 +2198,36 @@ class QueryTests: TestCase {
     }
 
     %end
+    func testKeypathCollectionAggregatesThroughLink() {
+        realm.beginWrite()
+        realm.deleteAll()
+        let parent = realm.create(ModernAllTypesObject.self)
+        for i in 1...3 {
+            parent.arrayCol.append(ModernAllTypesObject(value: ["intCol": i]))
+        }
+        let root = realm.create(ModernAllTypesObject.self)
+        root.objectCol = parent
+        try! realm.commitWrite()
+
+        // The aggregate needs to be placed immediately before the final
+        // property, not after the first property in the key path
+        assertQuery("(objectCol.arrayCol.@avg.intCol == %@)", 2, count: 1) {
+            $0.objectCol.arrayCol.intCol.avg == 2
+        }
+        assertQuery("(objectCol.arrayCol.@min.intCol == %@)", 1, count: 1) {
+            $0.objectCol.arrayCol.intCol.min == 1
+        }
+        assertQuery("(objectCol.arrayCol.@max.intCol == %@)", 3, count: 1) {
+            $0.objectCol.arrayCol.intCol.max == 3
+        }
+        assertQuery("(objectCol.arrayCol.@sum.intCol == %@)", 6, count: 1) {
+            $0.objectCol.arrayCol.intCol.sum == 6
+        }
+        assertQuery("(objectCol.objectCol.arrayCol.@sum.intCol == %@)", 6, count: 0) {
+            $0.objectCol.objectCol.arrayCol.intCol.sum == 6
+        }
+    }
+
     func testAggregateNotSupported() {
         assertThrows(assertQuery("", count: 0) { $0.intCol.avg == 1 },
                      reason: "Invalid keypath 'intCol.@avg': Property 'ModernAllTypesObject.intCol' is not a link or collection and can only appear at the end of a keypath.")
