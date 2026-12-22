@@ -570,7 +570,10 @@ case "$COMMAND" in
         # we do a lot in tests.
         SWIFT_TEST_FLAGS=(-Xcc -g0 -Xswiftc -enforce-exclusivity=none)
         if [ -n "$SANITIZER" ]; then
-            SWIFT_TEST_FLAGS+=(--sanitize "$SANITIZER")
+            # FIXME: Swift Build omits -fsanitize when linking dynamic library
+            # products, resulting in undefined ___asan_* symbols, so use the
+            # native build system for sanitizer builds.
+            SWIFT_TEST_FLAGS+=(--sanitize "$SANITIZER" --build-system native)
             export ASAN_OPTIONS='check_initialization_order=true:detect_stack_use_after_return=true'
         fi
         xcrun swift package resolve
