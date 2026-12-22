@@ -198,12 +198,18 @@ bool copySeedFile(RLMRealmConfiguration *configuration, NSError **error) {
     }
     NSError *copyError;
     bool didCopySeed = false;
-    @autoreleasepool {
-        DB::call_with_lock(configuration.path, [&](auto const&) {
-            didCopySeed = [[NSFileManager defaultManager] copyItemAtURL:configuration.seedFilePath
-                                                                  toURL:configuration.fileURL
-                                                                  error:&copyError];
-        });
+    try {
+        @autoreleasepool {
+            DB::call_with_lock(configuration.path, [&](auto const&) {
+                didCopySeed = [[NSFileManager defaultManager] copyItemAtURL:configuration.seedFilePath
+                                                                      toURL:configuration.fileURL
+                                                                      error:&copyError];
+            });
+        }
+    }
+    catch (...) {
+        RLMRealmTranslateException(error);
+        return true;
     }
     if (!didCopySeed && copyError && copyError.code != NSFileWriteFileExistsError) {
         RLMSetErrorOrThrow(copyError, error);

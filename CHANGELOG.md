@@ -45,6 +45,9 @@ x.y.z Release notes (yyyy-MM-dd)
   snapshot as other collections do.
 * Freezing a detached LinkingObjects collection dereferenced a null pointer
   rather than throwing an appropriate exception.
+* Opening a Realm with a `seedFilePath` set would crash with an uncaught C++
+  exception rather than reporting an error if the lock file could not be
+  opened (such as if the parent directory does not exist).
 
 ### Breaking Changes
 

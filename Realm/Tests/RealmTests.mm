@@ -2390,6 +2390,27 @@
     RLMValidateRealmError(writeError, RLMErrorFileNotFound, expectedError, badPath);
 }
 
+- (void)testSeedFileInNonExistentDirectory {
+    RLMRealm *realm = [self realmWithTestPath];
+    [realm transactionWithBlock:^{
+        [IntObject createInRealm:realm withValue:@[@0]];
+    }];
+
+    NSString *badPath = @"/tmp/RLMTestDirMayNotExist/foo.realm";
+    RLMRealmConfiguration *configuration = [RLMRealmConfiguration defaultConfiguration];
+    configuration.fileURL = [NSURL fileURLWithPath:badPath];
+    configuration.seedFilePath = RLMTestRealmURL();
+
+    // Acquiring the lock to copy the seed file fails because the directory
+    // doesn't exist, which should be reported as an error rather than an
+    // escaping C++ exception
+    NSError *error;
+    XCTAssertNil([RLMRealm realmWithConfiguration:configuration error:&error]);
+    NSString *expectedError = @"Failed to open file at path '%@': parent directory does not exist";
+    RLMValidateRealmError(error, RLMErrorFileNotFound, expectedError,
+                          [badPath stringByAppendingString:@".lock"]);
+}
+
 - (void)testWriteToReadOnlyDirectory {
     RLMRealm *realm = [RLMRealm defaultRealm];
 
