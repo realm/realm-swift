@@ -133,10 +133,13 @@ protocol MapValueFactoryOptional: MapValueFactory where Self: _RealmCollectionVa
 
 extension Optional: ValueFactory where Wrapped: ValueFactory & _RealmCollectionValueInsideOptional {
     static func values() -> [Self] {
-        var v = Array<Self>(Wrapped.values())
-        v.remove(at: 1)
-        v.insert(nil, at: 0)
-        return v
+        // Build the array via concatenation rather than `insert(nil, at: 0)`:
+        // Array.insert() goes through CollectionOfOne's contiguous storage,
+        // and the specialized copy reads `stride` bytes from a stack slot
+        // which is only `size` bytes (e.g. 9 vs 16 for Int?), which ASan
+        // reports as a dynamic-stack-buffer-overflow.
+        let w = Wrapped.values()
+        return [nil, w[0]] + w.dropFirst(2).map(Self.some)
     }
 
     static func min() -> Self { Self.some(Wrapped.min()) }
