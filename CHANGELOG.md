@@ -50,6 +50,9 @@ x.y.z Release notes (yyyy-MM-dd)
   opened (such as if the parent directory does not exist).
 * `List.move(fromOffsets:toOffset:)` produced the wrong order when moving more
   than one element (such as with SwiftUI's `onMove` with multiple selection).
+* Observing an object on a queue would crash if the object was deleted before
+  the observation was registered on the target queue. A deletion notification
+  is now delivered instead.
 
 ### Breaking Changes
 

@@ -710,7 +710,7 @@ RLM_DIRECT_MEMBERS
                       config:(RLMRealmConfiguration *)config
                     keyPaths:(NSArray *)keyPaths
                        queue:(dispatch_queue_t)queue {
-    std::lock_guard lock(_mutex);
+    std::unique_lock lock(_mutex);
     if (_state != TokenState::Initializing) {
         // Token was invalidated before we got this far
         return;
@@ -718,12 +718,14 @@ RLM_DIRECT_MEMBERS
 
     NSError *error;
     auto realm = [RLMRealm realmWithConfiguration:config queue:queue error:&error];
-    _realm = realm;
-    if (!realm) {
+    RLMObjectBase *obj = [realm resolveThreadSafeReference:tsr];
+    if (!obj) {
+        _realm = nil;
+        lock.unlock();
         block(nil, nil, nil, nil, error);
         return;
     }
-    RLMObjectBase *obj = [realm resolveThreadSafeReference:tsr];
+    _realm = realm;
 
     _object = realm::Object(realm->_realm, *obj->_info->objectSchema, obj->_row);
     _token = _object.add_notification_callback(ObjectChangeCallbackWrapper{block, obj},

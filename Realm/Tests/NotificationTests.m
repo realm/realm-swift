@@ -1351,6 +1351,31 @@ static void ExpectChange(id self, NSArray *deletions, NSArray *insertions,
     [token1 invalidate];
 }
 
+- (void)testDeleteObservedObjectBeforeQueueRegistration {
+    XCTestExpectation *expectation = [self expectationWithDescription:@"delete observed object"];
+    dispatch_queue_t queue = dispatch_queue_create("queue", DISPATCH_QUEUE_SERIAL);
+
+    // Block the queue so that the object is deleted before the notifier is
+    // registered on the queue
+    dispatch_suspend(queue);
+    RLMNotificationToken *token = [_obj addNotificationBlock:^(BOOL deleted, NSArray *changes, NSError *error) {
+        XCTAssertTrue(deleted);
+        XCTAssertNil(error);
+        XCTAssertNil(changes);
+        [expectation fulfill];
+    } queue:queue];
+
+    RLMRealm *realm = _obj.realm;
+    [realm beginWriteTransaction];
+    [realm deleteObject:_obj];
+    [realm commitWriteTransaction];
+    dispatch_resume(queue);
+
+    [self waitForExpectationsWithTimeout:2.0 handler:nil];
+    [token invalidate];
+    dispatch_sync(queue, ^{});
+}
+
 - (void)testChangeAllPropertyTypes {
     __block NSString *property;
     __block XCTestExpectation *expectation = nil;
