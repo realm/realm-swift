@@ -972,6 +972,11 @@ internal final class AllocatedUnfairLock<Value>: @unchecked Sendable {
         self.value = value
     }
 
+    deinit {
+        impl.deinitialize(count: 1)
+        impl.deallocate()
+    }
+
     func withLock<R>(_ body: (inout Value) -> R) -> R {
         os_unfair_lock_lock(impl)
         let ret = body(&value)

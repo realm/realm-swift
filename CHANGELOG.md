@@ -16,6 +16,9 @@ x.y.z Release notes (yyyy-MM-dd)
 * Building an xcframework in library evolution mode with Xcode 27 produced an
   invalid module interface for RealmSwift, as the interface post-processing in
   `build.sh` broke the module selectors emitted by Swift 6.4.
+* Using Combine to observe a collection on a queue could sometimes discard the
+  first change to the collection due to a race condition during observation
+  setup.
 
 ### Compatibility
 
