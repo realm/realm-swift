@@ -275,7 +275,7 @@ extension ModernAllTypesProjection {
     }
 }
 
-class SectionedResultsTestsBase: RLMTestCaseBase {
+class SectionedResultsTestsBase: TestCase {
     func createObjects(_ r: Realm? = nil) -> Realm {
         let o1 = ModernAllTypesObject()
         o1.stringCol = "banana"
@@ -365,6 +365,18 @@ class SectionedResultsTests: SectionedResultsTestsBase {
         XCTAssertEqual(obj.stringCol, "apple")
         obj = sectionedResults[IndexPath(item: 0, section: 0)]
         XCTAssertEqual(obj.stringCol, "apple")
+    }
+
+    func testSubscriptNegativeIndex() {
+        let realm = createObjects()
+        let results = realm.objects(ModernAllTypesObject.self)
+        let sectionedResults = results.sectioned(by: \.firstLetter, ascending: true)
+        let section = sectionedResults[0]
+        let reason = "Cannot pass a negative value for 'index'."
+        assertThrows(sectionedResults[-1], reason)
+        assertThrows(section[-1], reason)
+        assertThrows(sectionedResults[IndexPath(item: 0, section: -1)], reason)
+        assertThrows(sectionedResults[IndexPath(item: -1, section: 0)], reason)
     }
 
     @MainActor

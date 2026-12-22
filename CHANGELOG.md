@@ -33,6 +33,9 @@ x.y.z Release notes (yyyy-MM-dd)
 * Fix a data race in schema initialization when creating an unmanaged object
   concurrently with opening a Realm for the first time which could lead to
   strange crashes.
+* Subscripting `SectionedResults` or `ResultsSection` with a negative index
+  crashed with a Swift runtime trap rather than throwing the same exception as
+  other collections.
 
 ### Breaking Changes
 

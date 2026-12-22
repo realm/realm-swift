@@ -843,6 +843,7 @@ public struct SectionedResults<Key: _Persistable & Hashable, SectionElement: Rea
      - parameter index: The index.
      */
     public subscript(_ index: Int) -> Element {
+        throwForNegativeIndex(index)
         return Element(rlmSectionedResult: collection[UInt(index)])
     }
 
@@ -891,6 +892,7 @@ public struct ResultsSection<Key: _Persistable & Hashable, T: RealmCollectionVal
      - parameter index: The index.
      */
     public subscript(_ index: Int) -> T {
+        throwForNegativeIndex(index)
         return T._rlmFromObjc(collection[UInt(index)])!
     }
 
