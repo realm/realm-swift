@@ -3833,6 +3833,29 @@ static NSData *data(const char *str) {
                     @"Invalid subscript type 'anyCol[[a-z0-9]+]': Only `Strings` or index are allowed subscripts");
 }
 
+- (void)testUnsupportedOperatorOnMixed {
+    RLMRealm *realm = [self realm];
+    [realm beginWriteTransaction];
+    [MixedObject createInRealm:realm withValue:@[@1]];
+    [MixedObject createInRealm:realm withValue:@[@"a"]];
+    [realm commitWriteTransaction];
+
+    NSPredicate *(^customSelectorPredicate)(NSString *, id) = ^(NSString *keyPath, id value) {
+        return [NSComparisonPredicate predicateWithLeftExpression:[NSExpression expressionForKeyPath:keyPath]
+                                                  rightExpression:[NSExpression expressionForConstantValue:value]
+                                                   customSelector:@selector(isEqual:)];
+    };
+
+    // Other types reject custom selectors, and mixed should too rather than
+    // silently matching every object
+    RLMAssertThrowsWithReason([IntObject objectsWithPredicate:customSelectorPredicate(@"intCol", @1)],
+                              @"Operator 'custom selector' not supported for type 'int'");
+    RLMAssertThrowsWithReason([MixedObject objectsWithPredicate:customSelectorPredicate(@"anyCol", @1)],
+                              @"Operator 'custom selector' not supported for type 'mixed'");
+    RLMAssertThrowsWithReason([MixedObject objectsWithPredicate:customSelectorPredicate(@"anyCol", @"a")],
+                              @"Operator 'custom selector' not supported for type 'mixed'");
+}
+
 - (void)testCollectionsQueryAllValuesAllKeys {
     RLMRealm *realm = [self realm];
     [realm beginWriteTransaction];

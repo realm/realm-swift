@@ -1187,7 +1187,7 @@ void QueryBuilder::do_add_mixed_constraint(NSPredicateOperatorType operatorType,
                                   std::move(column), value);
             break;
         default:
-            break;
+            unsupportedOperator(RLMPropertyTypeAny, operatorType);
     }
 }
 

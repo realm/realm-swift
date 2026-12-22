@@ -56,6 +56,9 @@ x.y.z Release notes (yyyy-MM-dd)
 * Using `.min`, `.max`, `.avg` or `.sum` in a type-safe query on a key path
   which traverses a link before the collection (e.g.
   `$0.parent.children.age.avg`) produced an invalid key path.
+* Using an unsupported operator (such as a custom selector) in a query on a
+  mixed property silently matched every object rather than throwing an
+  exception.
 
 ### Breaking Changes
 
