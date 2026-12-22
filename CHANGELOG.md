@@ -20,6 +20,12 @@ x.y.z Release notes (yyyy-MM-dd)
   first change to the collection due to a race condition during observation
   setup.
 
+### Breaking Changes
+
+* The AsyncOpenSubscription and ObservationSubscription types are no longer
+  public. It did not make sense to ever write these type names in client code,
+  so this should not affect anyone.
+
 ### Compatibility
 
 * Carthage release for Swift is built with Xcode 27.3.
