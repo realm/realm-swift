@@ -165,7 +165,7 @@ static inline realm::Timestamp RLMTimestampForNSDate(__unsafe_unretained NSDate 
         return {0, 0}; // Arbitrary choice
 
     // Clamp dates that we can't represent as a Timestamp to the maximum value
-    if (timeInterval >= std::numeric_limits<int64_t>::max() - NSTimeIntervalSince1970)
+    if (timeInterval + NSTimeIntervalSince1970 >= (double)std::numeric_limits<int64_t>::max())
         return {std::numeric_limits<int64_t>::max(), 1'000'000'000 - 1};
     if (timeInterval - NSTimeIntervalSince1970 < std::numeric_limits<int64_t>::min())
         return {std::numeric_limits<int64_t>::min(), -1'000'000'000 + 1};
