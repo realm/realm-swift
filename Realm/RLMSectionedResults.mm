@@ -250,14 +250,14 @@ NSUInteger RLMFastEnumerate(NSFastEnumerationState *state,
 @end
 
 @implementation RLMSectionedResults {
-    @public
+@public
     realm::SectionedResults _sectionedResults;
     RLMSectionedResultsKeyBlock _keyBlock;
     // We need to hold an instance to the parent
     // `Results` so we can obtain a ThreadSafeReference
     // for notifications.
     realm::Results _results;
-    @private
+@private
     RLMRealm *_realm;
     RLMClassInfo *_info;
 }
@@ -375,19 +375,16 @@ keyPaths:(std::optional<std::vector<std::vector<std::pair<realm::TableKey, realm
 }
 
 - (instancetype)resolveInRealm:(RLMRealm *)realm {
-     return translateErrors([&] {
-        if (realm.isFrozen) {
-            return [[RLMSectionedResults alloc] initWithSectionedResults:_sectionedResults.freeze(realm->_realm)
-                                                              objectInfo:_info->resolve(realm)
-                                                                keyBlock:_keyBlock];
-        }
-        else {
-            auto sr = _sectionedResults.freeze(realm->_realm);
+    return translateErrors([&] {
+        auto sr = _sectionedResults.freeze(realm->_realm);
+        if (!realm.isFrozen) {
             sr.reset_section_callback(SectionedResultsKeyProjection {&_info->resolve(realm), _keyBlock});
-            return [[RLMSectionedResults alloc] initWithSectionedResults:std::move(sr)
-                                                              objectInfo:_info->resolve(realm)
-                                                                keyBlock:_keyBlock];
         }
+        RLMSectionedResults *resolved = [[RLMSectionedResults alloc] initWithSectionedResults:std::move(sr)
+                                                                                   objectInfo:_info->resolve(realm)
+                                                                                     keyBlock:_keyBlock];
+        resolved->_results = _results.freeze(realm->_realm);
+        return resolved;
     });
 }
 
@@ -494,6 +491,14 @@ keyPaths:(std::optional<std::vector<std::vector<std::pair<realm::TableKey, realm
 
 - (realm::ThreadSafeReference)makeThreadSafeReference {
     return [_parent makeThreadSafeReference];
+}
+
+- (RLMSectionedResults *)resolveInRealm:(RLMRealm *)realm {
+    RLMSectionedResults *resolved = [super resolveInRealm:realm];
+    translateErrors([&] {
+        resolved->_results = _parent->_results.freeze(realm->_realm);
+    });
+    return resolved;
 }
 
 @end
@@ -683,7 +688,7 @@ keyPaths:(std::optional<std::vector<std::vector<std::pair<realm::TableKey, realm
 }
 
 - (instancetype)resolveInRealm:(RLMRealm *)realm {
-     return translateErrors([&] {
+    return translateErrors([&] {
         RLMSectionedResults *sr = realm.isFrozen ? [_parent freeze] : [_parent thaw];
         return [[RLMSection alloc] initWithResultsSection:sr->_sectionedResults[RLMObjcToMixed(self.key)]
                                                    parent:sr];

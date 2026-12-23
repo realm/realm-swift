@@ -584,6 +584,54 @@
     }];
 }
 
+- (void)testThreadSafeReferenceToFrozenAndThawed {
+    [self createObjects];
+    RLMRealm *realm = self.realmWithTestPath;
+    RLMResults<AllTypesObject *> *results = [AllTypesObject allObjectsInRealm:realm];
+    RLMSectionedResults<NSString *, AllTypesObject *> *sr = [results sectionedResultsSortedUsingKeyPath:@"stringCol"
+                                                                                              ascending:YES
+                                                                                               keyBlock:^id<RLMValue>(AllTypesObject *value) {
+        return value.stringCol;
+    }];
+    NSUInteger sectionCount = sr.count;
+    id<RLMValue> key = sr[0].key;
+    NSUInteger count = sr[0].count;
+
+    RLMSectionedResults *frozen = [sr freeze];
+    RLMSectionedResults *thawed = [frozen thaw];
+    RLMSection *enumeratedSection;
+    for (RLMSection *s in thawed) {
+        enumeratedSection = s;
+        break;
+    }
+    NSArray *refs = @[[RLMThreadSafeReference referenceWithThreadConfined:frozen],
+                      [RLMThreadSafeReference referenceWithThreadConfined:thawed]];
+    // Sections obtained via enumeration have a snapshot as their parent
+    RLMSection *frozenEnumeratedSection;
+    for (RLMSection *s in sr) {
+        frozenEnumeratedSection = [s freeze];
+        break;
+    }
+    NSArray *sectionRefs = @[[RLMThreadSafeReference referenceWithThreadConfined:frozen[0]],
+                             [RLMThreadSafeReference referenceWithThreadConfined:thawed[0]],
+                             [RLMThreadSafeReference referenceWithThreadConfined:enumeratedSection],
+                             [RLMThreadSafeReference referenceWithThreadConfined:frozenEnumeratedSection],
+                             [RLMThreadSafeReference referenceWithThreadConfined:[frozenEnumeratedSection thaw]]];
+    [self dispatchAsyncAndWait:^{
+        RLMRealm *realm = self.realmWithTestPath;
+        for (RLMThreadSafeReference *ref in refs) {
+            RLMSectionedResults *resolved = [realm resolveThreadSafeReference:ref];
+            XCTAssertEqual(resolved.count, sectionCount);
+            XCTAssertEqualObjects(resolved[0].key, key);
+        }
+        for (RLMThreadSafeReference *ref in sectionRefs) {
+            RLMSection *resolved = [realm resolveThreadSafeReference:ref];
+            XCTAssertEqualObjects(resolved.key, key);
+            XCTAssertEqual(resolved.count, count);
+        }
+    }];
+}
+
 - (void)testEnumerateSectionWhileModifying {
     RLMRealm *realm = self.realmWithTestPath;
     [realm beginWriteTransaction];

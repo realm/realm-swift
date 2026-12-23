@@ -62,6 +62,8 @@ x.y.z Release notes (yyyy-MM-dd)
 * Diacritic-insensitive string comparisons (`==[d]`, `!=[d]`, `CONTAINS[d]`) on
   mixed properties or collections of mixed would throw an exception (or crash
   in debug builds) when the property contained a non-string value.
+* Creating a thread-safe reference to a frozen or thawed `RLMSectionedResults`/
+  `SectionedResults`, or a section obtained from one, crashed when resolved.
 
 ### Breaking Changes
 
