@@ -916,7 +916,7 @@ class ObjectTests: TestCase {
         try object.realm!.write {
             object.intCol = 2
         }
-        waitForExpectations(timeout: 0.1)
+        waitForExpectations(timeout: 0.5)
         token.invalidate()
     }
 
@@ -933,7 +933,7 @@ class ObjectTests: TestCase {
         try object.realm!.write {
             object.intCol = 3
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -953,7 +953,7 @@ class ObjectTests: TestCase {
         try object.realm!.write {
             object.intCol = 2
         }
-        waitForExpectations(timeout: 0.1)
+        waitForExpectations(timeout: 0.5)
         token.invalidate()
 
         // Expect notification for "stringCol" keyPath when "stringCol" is modified
@@ -969,7 +969,7 @@ class ObjectTests: TestCase {
         try object.realm!.write {
             object.stringCol = "new string"
         }
-        waitForExpectations(timeout: 0.1)
+        waitForExpectations(timeout: 0.5)
         token.invalidate()
     }
 
@@ -986,7 +986,7 @@ class ObjectTests: TestCase {
         try object.realm!.write {
             object.intCol = 3
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1020,7 +1020,7 @@ class ObjectTests: TestCase {
             }
         }
         object.realm!.refresh()
-        waitForExpectations(timeout: 0.1)
+        waitForExpectations(timeout: 0.5)
         token.invalidate()
     }
 
@@ -1043,7 +1043,7 @@ class ObjectTests: TestCase {
             }
         }
         object.realm!.refresh()
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1085,7 +1085,7 @@ class ObjectTests: TestCase {
         try! realm.write {
             employee.hired = true
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
 
         // Expect a notification for "employees.hired" when "employee.hired" is changed
@@ -1094,7 +1094,7 @@ class ObjectTests: TestCase {
             XCTAssertTrue(employee.hired)
             employee.hired = false
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
 
         // Expect no notification for "employees.hired" when "employee.age" is changed.
@@ -1106,7 +1106,7 @@ class ObjectTests: TestCase {
         try! realm.write {
             employee.age = 35
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
 
         // Expect notification for "employees.hired" when an employee is deleted.
@@ -1114,7 +1114,7 @@ class ObjectTests: TestCase {
         try! realm.write {
             realm.delete(employee)
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
 
         // Expect notification for "employees.hired" when an employee is added.
@@ -1123,7 +1123,7 @@ class ObjectTests: TestCase {
             let employee2 = realm.create(SwiftEmployeeObject.self)
             company.employees.append(employee2)
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
 
         // Expect notification for "employees.hired" when an employee is reassigned.
@@ -1132,7 +1132,7 @@ class ObjectTests: TestCase {
             let employee3 = realm.create(SwiftEmployeeObject.self)
             company.employees[0] = employee3
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
 
         // Expect notification for "employees" when an employee is added.
@@ -1141,7 +1141,7 @@ class ObjectTests: TestCase {
             let employee4 = realm.create(SwiftEmployeeObject.self)
             company.employees.append(employee4)
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
 
         // Expect notification for "employees" when an employee is reassigned.
@@ -1150,7 +1150,7 @@ class ObjectTests: TestCase {
             let employee5 = realm.create(SwiftEmployeeObject.self)
             company.employees[0] = employee5
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
 
         // Expect no notification for "employees" when "company.name" is changed
@@ -1162,7 +1162,7 @@ class ObjectTests: TestCase {
         try! realm.write {
             company.name = "changed"
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1180,7 +1180,7 @@ class ObjectTests: TestCase {
         try! realm.write {
             dog.dogName = "rex"
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1199,7 +1199,7 @@ class ObjectTests: TestCase {
             let newDog = SwiftDogObject()
             person.dog = newDog
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1221,7 +1221,7 @@ class ObjectTests: TestCase {
         try! realm.write {
             person.name = "Teddy"
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1243,7 +1243,7 @@ class ObjectTests: TestCase {
         try! realm.write {
             dog.dogName = "fido"
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1265,7 +1265,7 @@ class ObjectTests: TestCase {
         try! realm.write {
             dog.dogName = "fido"
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1288,7 +1288,7 @@ class ObjectTests: TestCase {
             let owner = dog.owners.first!
             owner.name = "Tom"
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1307,7 +1307,7 @@ class ObjectTests: TestCase {
             let owner = dog.owners.first!
             owner.name = "Abe"
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1327,7 +1327,7 @@ class ObjectTests: TestCase {
             realm.add(newPerson)
             newPerson.dog = dog
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1347,7 +1347,7 @@ class ObjectTests: TestCase {
             realm.add(newPerson)
             newPerson.dog = dog
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
 }
 

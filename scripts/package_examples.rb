@@ -44,7 +44,7 @@ base_examples = [
   "examples/tvos/swift",
 ]
 
-xcode_versions = %w(26.1 26.2 26.3 26.4.1 26.5 27.0)
+xcode_versions = %w(26.6 27.0 27.1 27.2 27.3)
 
 # Remove reference to Realm.xcodeproj from all example workspaces.
 base_examples.each do |example|

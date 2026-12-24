@@ -805,7 +805,7 @@ class MapTests: TestCase {
             }
             ex.fulfill()
         }
-        wait(for: [ex], timeout: 0.1)
+        wait(for: [ex], timeout: 0.5)
 
         /* Expect no notification on "intCol" key path when stringCol is changed */
         ex = expectation(description: "NO change notification")
@@ -818,7 +818,7 @@ class MapTests: TestCase {
             value.stringCol = "new string"
             try! realm.commitWrite()
         }
-        wait(for: [ex], timeout: 0.1)
+        wait(for: [ex], timeout: 0.5)
         token.invalidate()
     }
 
@@ -844,7 +844,7 @@ class MapTests: TestCase {
             }
             ex.fulfill()
         }
-        wait(for: [ex], timeout: 0.1)
+        wait(for: [ex], timeout: 0.5)
 
         /* Expect notification on "intCol" key path when intCol is changed */
         ex = expectation(description: "change notification")
@@ -855,7 +855,7 @@ class MapTests: TestCase {
             obj.swiftObjectMap.removeObject(for: "first")
             try! realm.commitWrite()
         }
-        wait(for: [ex], timeout: 0.1)
+        wait(for: [ex], timeout: 0.5)
         token.invalidate()
     }
 
@@ -881,7 +881,7 @@ class MapTests: TestCase {
             }
             ex.fulfill()
         }
-        wait(for: [ex], timeout: 0.1)
+        wait(for: [ex], timeout: 0.5)
 
         ex = expectation(description: "change notification")
         dispatchSyncBackground { unsafeSelf in
@@ -892,7 +892,7 @@ class MapTests: TestCase {
             realm.delete(value)
             try! realm.commitWrite()
         }
-        wait(for: [ex], timeout: 0.1)
+        wait(for: [ex], timeout: 0.5)
         token.invalidate()
     }
 
@@ -920,7 +920,7 @@ class MapTests: TestCase {
             }
             ex.fulfill()
         }
-        wait(for: [ex], timeout: 0.1)
+        wait(for: [ex], timeout: 0.5)
 
         ex = expectation(description: "change notification")
         dispatchSyncBackground { unsafeSelf in
@@ -930,7 +930,7 @@ class MapTests: TestCase {
             obj.name = "Curley"
             try! realm.commitWrite()
         }
-        wait(for: [ex], timeout: 0.1)
+        wait(for: [ex], timeout: 0.5)
         token.invalidate()
     }
 

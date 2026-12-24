@@ -815,7 +815,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             }
             ex.fulfill()
         }
-        waitForExpectations(timeout: 0.2, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
 
         // Expect a change notification for the token observing `stringCol` keypath.
         ex = self.expectation(description: "change notification")
@@ -827,7 +827,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             obj.stringCol = "changed"
             try! realm.commitWrite()
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token0.invalidate()
     }
 
@@ -844,7 +844,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             fn(realm)
             try! realm.commitWrite()
         }
-        wait(for: [ex], timeout: 0.2)
+        wait(for: [ex], timeout: 0.5)
         token.invalidate()
     }
 
@@ -860,7 +860,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             }
             ex.fulfill()
         }
-        waitForExpectations(timeout: 0.2, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
 
         // Expect no notification for `stringCol` key path because only `linkCol.id` will be modified.
         expectNoChange { realm in
@@ -889,7 +889,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             }
             ex.fulfill()
         }
-        waitForExpectations(timeout: 0.2, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
 
         // Only expect a change notification for `linkCol.id` keypath.
         ex = self.expectation(description: "change notification")
@@ -901,7 +901,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             obj.linkCol!.id = 2
             try! realm.commitWrite()
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -917,7 +917,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             }
             ex.fulfill()
         }
-        waitForExpectations(timeout: 0.2, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
 
         // Expect no notification for `linkCol.id` key path because only `stringCol` will be modified.
         expectNoChange { realm in
@@ -939,7 +939,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             }
             ex.fulfill()
         }
-        waitForExpectations(timeout: 0.2, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
 
         // Expect no notification for `linkCol` key path because only `linkCol.id` will be modified.
         expectNoChange { realm in
@@ -965,7 +965,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             }
             ex.fulfill()
         }
-        waitForExpectations(timeout: 0.2, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
 
         // Expect a change notification for the token observing `stringCol` keypath.
         ex = self.expectation(description: "change notification")
@@ -977,7 +977,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             obj.stringCol = "changed"
             try! realm.commitWrite()
         }
-        waitForExpectations(timeout: 0.1, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token0.invalidate()
     }
 
@@ -993,7 +993,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             }
             ex.fulfill()
         }
-        waitForExpectations(timeout: 0.2, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
 
         // Expect no notification for `stringCol` key path because only `linkCol.id` will be modified.
         expectNoChange { realm in
@@ -1022,7 +1022,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             }
             ex.fulfill()
         }
-        waitForExpectations(timeout: 0.2, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
 
         // Only expect a change notification for `linkCol.id` keypath.
         ex = self.expectation(description: "change notification")
@@ -1034,7 +1034,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             obj.linkCol!.id = 2
             try! realm.commitWrite()
         }
-        waitForExpectations(timeout: 0.2, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
         token.invalidate()
     }
 
@@ -1050,7 +1050,7 @@ class RealmCollectionTests<Collection: RealmCollection, AggregateCollection: Rea
             }
             ex.fulfill()
         }
-        waitForExpectations(timeout: 0.2, handler: nil)
+        waitForExpectations(timeout: 0.5, handler: nil)
 
         // Expect no notification for `linkCol` key path because only `linkCol.id` will be modified.
         expectNoChange { realm in

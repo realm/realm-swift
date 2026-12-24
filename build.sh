@@ -235,6 +235,14 @@ iphone_name() {
     fi
 }
 
+appletv_name() {
+    if (( $(xcode_version_major) < 27 )); then
+        echo 'Apple TV'
+    else
+        echo 'Apple TV 4K (4th generation)'
+    fi
+}
+
 ######################################
 # Device Test Helper
 ######################################
@@ -538,14 +546,12 @@ case "$COMMAND" in
         ;;
 
     "test-tvos")
-        destination="Apple TV"
-        xctest Realm -configuration "$CONFIGURATION" -sdk appletvsimulator -destination "name=$destination"
+        xctest Realm -configuration "$CONFIGURATION" -sdk appletvsimulator -destination "name=$(appletv_name)"
         exit $?
         ;;
 
     "test-tvos-swift")
-        destination="Apple TV"
-        xctest RealmSwift -configuration "$CONFIGURATION" -sdk appletvsimulator -destination "name=$destination"
+        xctest RealmSwift -configuration "$CONFIGURATION" -sdk appletvsimulator -destination "name=$(appletv_name)"
         exit $?
         ;;
 
@@ -570,7 +576,10 @@ case "$COMMAND" in
         # we do a lot in tests.
         SWIFT_TEST_FLAGS=(-Xcc -g0 -Xswiftc -enforce-exclusivity=none)
         if [ -n "$SANITIZER" ]; then
-            SWIFT_TEST_FLAGS+=(--sanitize "$SANITIZER")
+            # FIXME: Swift Build omits -fsanitize when linking dynamic library
+            # products, resulting in undefined ___asan_* symbols, so use the
+            # native build system for sanitizer builds.
+            SWIFT_TEST_FLAGS+=(--sanitize "$SANITIZER" --build-system native)
             export ASAN_OPTIONS='check_initialization_order=true:detect_stack_use_after_return=true'
         fi
         xcrun swift package resolve
@@ -1140,9 +1149,9 @@ x.y.z Release notes (yyyy-MM-dd)
 <!-- ### Breaking Changes - ONLY INCLUDE FOR NEW MAJOR version -->
 
 ### Compatibility
-* Carthage release for Swift is built with Xcode 27.
+* Carthage release for Swift is built with Xcode 27.3.
 * CocoaPods: 1.10 or later.
-* Xcode: 26.1-27.0.
+* Xcode: 26.6-27.3.
 
 ### Internal
 * Upgraded realm-core from ? to ?

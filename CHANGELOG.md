@@ -1,6 +1,9 @@
 x.y.z Release notes (yyyy-MM-dd)
 =============================================================
 
+* Update packaging for Xcode 27.3.
+* Stop publishing to CocoaPods Trunk since it's now read only.
+
 ### Fixed
 
 * An xcframework built in library evolution mode
@@ -13,12 +16,15 @@ x.y.z Release notes (yyyy-MM-dd)
 * Building an xcframework in library evolution mode with Xcode 27 produced an
   invalid module interface for RealmSwift, as the interface post-processing in
   `build.sh` broke the module selectors emitted by Swift 6.4.
+* Using Combine to observe a collection on a queue could sometimes discard the
+  first change to the collection due to a race condition during observation
+  setup.
 
 ### Compatibility
 
-* Carthage release for Swift is built with Xcode 27.
+* Carthage release for Swift is built with Xcode 27.3.
 * CocoaPods: 1.10 or later.
-* Xcode: 26.1-27.0
+* Xcode: 26.6-27.3.
 
 20.0.6 Release notes (2026-09-26)
 =============================================================

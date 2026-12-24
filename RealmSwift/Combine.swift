@@ -878,26 +878,47 @@ extension RealmKeyedCollection {
 
 /// A subscription which wraps a Realm notification.
 @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
-@frozen public struct ObservationSubscription: Subscription {
-    private var token: NotificationToken
-    internal init(token: NotificationToken) {
-        self.token = token
+internal final class ObservationSubscription: Subscription {
+    private enum State {
+        case pending
+        case observing(NotificationToken)
+        case cancelled
+    }
+    private let state = AllocatedUnfairLock(State.pending)
+
+    private init() {}
+
+    @discardableResult
+    static func subscribe<S: Subscriber>(_ subscriber: S, _ observe: () -> NotificationToken) -> NotificationToken {
+        let subscription = ObservationSubscription()
+        subscriber.receive(subscription: subscription)
+        let token = observe()
+        let alreadyCancelled = subscription.state.withLock { state in
+            guard case .pending = state else { return true }
+            state = .observing(token)
+            return false
+        }
+        // If the subscriber cancelled before observation began, stop
+        // observing immediately.
+        if alreadyCancelled {
+            token.invalidate()
+        }
+        return token
     }
 
-    /// A unique identifier for identifying publisher streams.
-    public var combineIdentifier: CombineIdentifier {
-        return CombineIdentifier(token)
+    func request(_ demand: Subscribers.Demand) {
+        // Realm publishers do not support backpressure and so this function does nothing.
     }
 
-    /// This function is not implemented.
-    ///
-    /// Realm publishers do not support backpressure and so this function does nothing.
-    public func request(_ demand: Subscribers.Demand) {
-    }
-
-    /// Stop emitting values on this subscription.
-    public func cancel() {
-        token.invalidate()
+    func cancel() {
+        let token: NotificationToken? = state.withLock { state in
+            defer { state = .cancelled }
+            if case .observing(let token) = state {
+                return token
+            }
+            return nil
+        }
+        token?.invalidate()
     }
 }
 
@@ -973,10 +994,11 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = self.realm.observe { _, _ in
-                _ = subscriber.receive()
+            ObservationSubscription.subscribe(subscriber) {
+                self.realm.observe { _, _ in
+                    _ = subscriber.receive()
+                }
             }
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
     }
 
@@ -1004,11 +1026,12 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = self.realm.observe { _, _ in
-                _ = subscriber.receive()
+            let token = ObservationSubscription.subscribe(subscriber) {
+                self.realm.observe { _, _ in
+                    _ = subscriber.receive()
+                }
             }
             tokenParent[keyPath: tokenKeyPath] = token
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
     }
     /// A publisher which emits Void each time the object is mutated.
@@ -1042,8 +1065,9 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token =  self.collection._observe(nil, subscriber)
-            subscriber.receive(subscription: ObservationSubscription(token: token))
+            ObservationSubscription.subscribe(subscriber) {
+                self.collection._observe(nil, subscriber)
+            }
         }
     }
 
@@ -1073,9 +1097,10 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token =  self.object._observe(nil, subscriber)
+            let token = ObservationSubscription.subscribe(subscriber) {
+                self.object._observe(nil, subscriber)
+            }
             tokenParent[keyPath: tokenKeyPath] = token
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
     }
 
@@ -1112,7 +1137,9 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Failure, Output == S.Input {
-            subscriber.receive(subscription: ObservationSubscription(token: self.subscribable._observe(keyPaths, on: queue, subscriber)))
+            ObservationSubscription.subscribe(subscriber) {
+                self.subscribable._observe(keyPaths, on: queue, subscriber)
+            }
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -1181,9 +1208,10 @@ public enum RealmPublishers {
         }
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Failure, Output == S.Input {
-            let token = self.object._observe(nil, on: queue, subscriber)
+            let token = ObservationSubscription.subscribe(subscriber) {
+                self.object._observe(nil, on: queue, subscriber)
+            }
             tokenParent[keyPath: tokenKeyPath] = token
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -1370,17 +1398,18 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = observe(self.queue) { change in
-                switch change {
-                case .change(let o, let properties):
-                    _ = subscriber.receive(.change(o, properties))
-                case .error(let error):
-                    _ = subscriber.receive(.error(error))
-                case .deleted:
-                    subscriber.receive(completion: .finished)
+            ObservationSubscription.subscribe(subscriber) {
+                observe(self.queue) { change in
+                    switch change {
+                    case .change(let o, let properties):
+                        _ = subscriber.receive(.change(o, properties))
+                    case .error(let error):
+                        _ = subscriber.receive(.error(error))
+                    case .deleted:
+                        subscriber.receive(completion: .finished)
+                    }
                 }
             }
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -1460,18 +1489,19 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = observe(self.queue) { change in
-                switch change {
-                case .change(let o, let properties):
-                    _ = subscriber.receive(.change(o, properties))
-                case .error(let error):
-                    _ = subscriber.receive(.error(error))
-                case .deleted:
-                    subscriber.receive(completion: .finished)
+            let token = ObservationSubscription.subscribe(subscriber) {
+                observe(self.queue) { change in
+                    switch change {
+                    case .change(let o, let properties):
+                        _ = subscriber.receive(.change(o, properties))
+                    case .error(let error):
+                        _ = subscriber.receive(.error(error))
+                    case .deleted:
+                        subscriber.receive(completion: .finished)
+                    }
                 }
             }
             tokenParent[keyPath: tokenKeyPath] = token
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -1645,10 +1675,11 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = self.collection.observe(keyPaths: self.keyPaths, on: self.queue) { change in
-                _ = subscriber.receive(change)
+            ObservationSubscription.subscribe(subscriber) {
+                self.collection.observe(keyPaths: self.keyPaths, on: self.queue) { change in
+                    _ = subscriber.receive(change)
+                }
             }
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -1728,10 +1759,11 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = self.collection.observe(keyPaths: self.keyPaths, on: self.queue) { change in
-                _ = subscriber.receive(change)
+            ObservationSubscription.subscribe(subscriber) {
+                self.collection.observe(keyPaths: self.keyPaths, on: self.queue) { change in
+                    _ = subscriber.receive(change)
+                }
             }
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -1811,10 +1843,11 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = self.collection.observe(keyPaths: self.keyPaths, on: self.queue) { change in
-                _ = subscriber.receive(change)
+            ObservationSubscription.subscribe(subscriber) {
+                self.collection.observe(keyPaths: self.keyPaths, on: self.queue) { change in
+                    _ = subscriber.receive(change)
+                }
             }
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -1894,10 +1927,11 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = self.collection.observe(keyPaths: self.keyPaths, on: self.queue) { change in
-                _ = subscriber.receive(change)
+            ObservationSubscription.subscribe(subscriber) {
+                self.collection.observe(keyPaths: self.keyPaths, on: self.queue) { change in
+                    _ = subscriber.receive(change)
+                }
             }
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -1973,11 +2007,12 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = self.collection.observe(on: self.queue) { change in
-                _ = subscriber.receive(change)
+            let token = ObservationSubscription.subscribe(subscriber) {
+                self.collection.observe(on: self.queue) { change in
+                    _ = subscriber.receive(change)
+                }
             }
             tokenParent[keyPath: tokenKeyPath] = token
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -2052,11 +2087,12 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = self.collection.observe(on: self.queue) { change in
-                _ = subscriber.receive(change)
+            let token = ObservationSubscription.subscribe(subscriber) {
+                self.collection.observe(on: self.queue) { change in
+                    _ = subscriber.receive(change)
+                }
             }
             tokenParent[keyPath: tokenKeyPath] = token
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -2131,11 +2167,12 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = self.collection.observe(on: self.queue) { change in
-                _ = subscriber.receive(change)
+            let token = ObservationSubscription.subscribe(subscriber) {
+                self.collection.observe(on: self.queue) { change in
+                    _ = subscriber.receive(change)
+                }
             }
             tokenParent[keyPath: tokenKeyPath] = token
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.
@@ -2210,11 +2247,12 @@ public enum RealmPublishers {
 
         /// :nodoc:
         public func receive<S>(subscriber: S) where S: Subscriber, S.Failure == Never, Output == S.Input {
-            let token = self.collection.observe(on: self.queue) { change in
-                _ = subscriber.receive(change)
+            let token = ObservationSubscription.subscribe(subscriber) {
+                self.collection.observe(on: self.queue) { change in
+                    _ = subscriber.receive(change)
+                }
             }
             tokenParent[keyPath: tokenKeyPath] = token
-            subscriber.receive(subscription: ObservationSubscription(token: token))
         }
 
         /// Specifies the scheduler on which to perform subscribe, cancel, and request operations.

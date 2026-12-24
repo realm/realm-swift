@@ -224,8 +224,9 @@ private final class ObservableStoragePublisher<ObjectType>: Publisher where Obje
         if value.realm != nil && !value.isInvalidated, let value = value.thaw() {
             // This path is for cases where the object is already managed. If an
             // unmanaged object becomes managed it will continue to use KVO.
-            let token =  value._observe(keyPaths, subscriber)
-            subscriber.receive(subscription: ObservationSubscription(token: token))
+            ObservationSubscription.subscribe(subscriber) {
+                value._observe(keyPaths, subscriber)
+            }
         } else if let value = unwrappedValue, !value.isInvalidated {
             // else if the value is unmanaged
             let schema = ObjectSchema(RLMObjectBaseObjectSchema(value)!)
@@ -251,7 +252,10 @@ private class ObservableStorage<ObservedType>: ObservableObject where ObservedTy
                 objectWillChange.send()
                 objectWillChange.update(value: newValue)
                 objectWillChange.subscribers.forEach {
-                    $0.receive(subscription: ObservationSubscription(token: newValue._observe(keyPaths, $0)))
+                    let subscriber = $0
+                    ObservationSubscription.subscribe(subscriber) {
+                        newValue._observe(keyPaths, subscriber)
+                    }
                 }
             }
         }
