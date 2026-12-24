@@ -157,17 +157,17 @@
 - (void)testCannotHaveReadOnlyAndReadWriteRealmsAtSamePathAtSameTime {
     NSString *exceptionReason = @"Realm at path '.*' already opened with different read permissions";
     @autoreleasepool {
-        RLMRealm *realm = self.realmWithTestPath;
+        __attribute__((objc_precise_lifetime)) RLMRealm *realm = self.realmWithTestPath;
         RLMAssertThrowsWithReasonMatching([self readOnlyRealmWithURL:RLMTestRealmURL() error:nil], exceptionReason);
     }
 
     @autoreleasepool {
-        RLMRealm *realm = [self readOnlyRealmWithURL:RLMTestRealmURL() error:nil];
+        __attribute__((objc_precise_lifetime)) RLMRealm *realm = [self readOnlyRealmWithURL:RLMTestRealmURL() error:nil];
         RLMAssertThrowsWithReasonMatching([self realmWithTestPath], exceptionReason);
     }
 
     [self dispatchAsyncAndWait:^{
-        RLMRealm *realm = [self readOnlyRealmWithURL:RLMTestRealmURL() error:nil];
+        __attribute__((objc_precise_lifetime)) RLMRealm *realm = [self readOnlyRealmWithURL:RLMTestRealmURL() error:nil];
         RLMAssertThrowsWithReasonMatching([self realmWithTestPath], exceptionReason);
     }];
 }
