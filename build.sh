@@ -235,6 +235,14 @@ iphone_name() {
     fi
 }
 
+appletv_name() {
+    if (( $(xcode_version_major) < 27 )); then
+        echo 'Apple TV'
+    else
+        echo 'Apple TV 4K (4th generation)'
+    fi
+}
+
 ######################################
 # Device Test Helper
 ######################################
@@ -538,14 +546,12 @@ case "$COMMAND" in
         ;;
 
     "test-tvos")
-        destination="Apple TV"
-        xctest Realm -configuration "$CONFIGURATION" -sdk appletvsimulator -destination "name=$destination"
+        xctest Realm -configuration "$CONFIGURATION" -sdk appletvsimulator -destination "name=$(appletv_name)"
         exit $?
         ;;
 
     "test-tvos-swift")
-        destination="Apple TV"
-        xctest RealmSwift -configuration "$CONFIGURATION" -sdk appletvsimulator -destination "name=$destination"
+        xctest RealmSwift -configuration "$CONFIGURATION" -sdk appletvsimulator -destination "name=$(appletv_name)"
         exit $?
         ;;
 
