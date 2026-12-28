@@ -710,7 +710,7 @@ RLM_DIRECT_MEMBERS
                       config:(RLMRealmConfiguration *)config
                     keyPaths:(NSArray *)keyPaths
                        queue:(dispatch_queue_t)queue {
-    std::lock_guard lock(_mutex);
+    std::unique_lock lock(_mutex);
     if (_state != TokenState::Initializing) {
         // Token was invalidated before we got this far
         return;
@@ -724,6 +724,16 @@ RLM_DIRECT_MEMBERS
         return;
     }
     RLMObjectBase *obj = [realm resolveThreadSafeReference:tsr];
+    if (!obj) {
+        // The object was deleted before we got a chance to start observing it.
+        // Nothing keeps the Realm alive in this case so we can't hold onto a
+        // reference to it, and the lock has to be released before reporting the
+        // deletion as the block may invalidate the token.
+        _realm = nil;
+        lock.unlock();
+        block(nil, nil, nil, nil, nil);
+        return;
+    }
 
     _object = realm::Object(realm->_realm, *obj->_info->objectSchema, obj->_row);
     _token = _object.add_notification_callback(ObjectChangeCallbackWrapper{block, obj},
@@ -792,9 +802,12 @@ RLMNotificationToken *RLMObjectBaseAddNotificationBlock(RLMObjectBase *obj,
     auto token = [[RLMObjectNotificationToken alloc] init];
     token->_realm = obj->_realm;
     RLMRealmConfiguration *config = obj->_realm.configurationSharingSchema;
+    // Capture the token weakly so that the block isn't called if the token is
+    // released before we start observing the object.
+    __weak auto weakToken = token;
     dispatch_async(queue, ^{
         @autoreleasepool {
-            [token addNotificationBlock:block threadSafeReference:tsr config:config keyPaths:keyPaths queue:queue];
+            [weakToken addNotificationBlock:block threadSafeReference:tsr config:config keyPaths:keyPaths queue:queue];
         }
     });
     return token;

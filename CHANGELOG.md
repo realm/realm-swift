@@ -19,6 +19,9 @@ x.y.z Release notes (yyyy-MM-dd)
 * Using Combine to observe a collection on a queue could sometimes discard the
   first change to the collection due to a race condition during observation
   setup.
+* Observing an object on a queue would crash if the object was deleted before
+  the observation began on the queue. This now reports that the object was
+  deleted ([#8718](https://github.com/realm/realm-swift/issues/8718), since v5.0.0).
 
 ### Compatibility
 
