@@ -1351,6 +1351,38 @@ static void ExpectChange(id self, NSArray *deletions, NSArray *insertions,
     [token1 invalidate];
 }
 
+- (void)testDeleteObjectBeforeObservationBeginsOnQueue {
+    dispatch_queue_t queue = dispatch_queue_create("label", DISPATCH_QUEUE_SERIAL);
+    dispatch_semaphore_t sema = dispatch_semaphore_create(0);
+
+    // Block the queue so that the object is deleted before we begin observing it
+    dispatch_async(queue, ^{
+        dispatch_semaphore_wait(sema, DISPATCH_TIME_FOREVER);
+    });
+
+    XCTestExpectation *expectation = [self expectationWithDescription:@"delete observed object"];
+    RLMNotificationToken *token = [_obj addNotificationBlock:^(BOOL deleted, NSArray *changes, NSError *error) {
+        XCTAssertTrue(deleted);
+        XCTAssertNil(error);
+        XCTAssertNil(changes);
+        [expectation fulfill];
+    } queue:queue];
+
+    RLMRealm *realm = _obj.realm;
+    [realm beginWriteTransaction];
+    [realm deleteObject:_obj];
+    [realm commitWriteTransaction];
+    dispatch_semaphore_signal(sema);
+
+    [self waitForExpectationsWithTimeout:2.0 handler:nil];
+    dispatch_sync(queue, ^{});
+
+    // Nothing is keeping the queue's Realm alive, so the token must not hold
+    // onto an unretained reference to it
+    XCTAssertNil([token valueForKey:@"realm"]);
+    [token invalidate];
+}
+
 - (void)testChangeAllPropertyTypes {
     __block NSString *property;
     __block XCTestExpectation *expectation = nil;

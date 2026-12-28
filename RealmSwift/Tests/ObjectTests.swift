@@ -1554,6 +1554,74 @@ class ObjectTests: TestCase {
         queue.sync { }
     }
 
+    func testDeleteObjectBeforeRegistrationOnDifferentQueue() {
+        let realm = try! Realm()
+        realm.beginWrite()
+        let object = realm.create(SwiftIntObject.self, value: [1])
+        try! realm.commitWrite()
+
+        let queue = DispatchQueue(label: "label")
+        let sema = DispatchSemaphore(value: 0)
+
+        // Block the queue so that the object is deleted before we begin
+        // observing it
+        queue.async { sema.wait() }
+
+        var callCount = 0
+        let token1 = object.observe(on: queue) { change in
+            guard case .deleted = change else {
+                return XCTFail("expected .deleted, got \(change)")
+            }
+            callCount += 1
+        }
+
+        // It should be possible to invalidate the token inside the callback
+        var token2: NotificationToken?
+        token2 = object.observe(keyPaths: ["intCol"], on: queue) { change in
+            guard case .deleted = change else {
+                return XCTFail("expected .deleted, got \(change)")
+            }
+            token2?.invalidate()
+            callCount += 1
+        }
+
+        try! realm.write {
+            realm.delete(object)
+        }
+
+        // Unblock the queue and wait for registration to happen
+        sema.signal()
+        queue.sync { }
+        XCTAssertEqual(callCount, 2)
+        token1.invalidate()
+    }
+
+    func testReleaseTokenAndDeleteObjectBeforeRegistrationOnDifferentQueue() {
+        let realm = try! Realm()
+        realm.beginWrite()
+        let object = realm.create(SwiftIntObject.self, value: [1])
+        try! realm.commitWrite()
+
+        let queue = DispatchQueue(label: "label")
+        let sema = DispatchSemaphore(value: 0)
+
+        // Block the queue so that the token is released and the object is
+        // deleted before we begin observing it
+        queue.async { sema.wait() }
+
+        autoreleasepool {
+            _ = object.observe(on: queue) { _ in
+                XCTFail("notification should not have fired")
+            }
+        }
+        try! realm.write {
+            realm.delete(object)
+        }
+
+        sema.signal()
+        queue.sync { }
+    }
+
     @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
     func expectChange<T: Object>(_ obj: T, _ ex: XCTestExpectation, newValue: Int)
     -> @Sendable (isolated CustomGlobalActor, ObjectChange<T>) -> Void {
